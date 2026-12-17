@@ -10,7 +10,6 @@ import {
   MAX_TOTAL_MB,
 } from "@/config/app";
 import { useI18n } from "@/lib/i18n";
-import { createDemoFiles } from "@/lib/mock";
 import { getTotalMonths } from "@/lib/report";
 import { useReport } from "@/lib/report-context";
 
@@ -25,7 +24,6 @@ export function UploadStep() {
   const { details, files, addFiles, removeFile, setCurrentStep } = useReport();
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
-  const [addingDemo, setAddingDemo] = useState(false);
 
   const acceptFiles = (incoming: File[]) => {
     const he = language === "he";
@@ -70,16 +68,6 @@ export function UploadStep() {
     }
     setError(messages.join(" "));
     if (accepted.length) addFiles(accepted);
-  };
-
-  const addDemo = async () => {
-    setAddingDemo(true);
-    try {
-      addFiles(await createDemoFiles());
-      setError("");
-    } finally {
-      setAddingDemo(false);
-    }
   };
 
   const groups = [
@@ -145,15 +133,6 @@ export function UploadStep() {
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Button type="button" size="lg" onClick={() => inputRef.current?.click()}>
               {t("chooseFiles")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              disabled={addingDemo}
-              onClick={() => void addDemo()}
-            >
-              {t("addDemo")}
             </Button>
           </div>
           <p className="mt-4 text-xs leading-5 text-muted-foreground">{t("fileRules")}</p>

@@ -7,8 +7,8 @@ import type {
   ReportDetails,
 } from "@/lib/types";
 
-// Real reading is the default. The built-in demo (invented figures) runs only when VITE_USE_MOCK=true.
-const USE_MOCK = import.meta.env["VITE_USE_MOCK"] === "true";
+// Demo mode (invented figures) is switched off for good: every figure must come from the customer's documents.
+const USE_MOCK = false as boolean;
 /** True while the app runs on built-in demo data instead of reading real documents. */
 export const IS_MOCK = USE_MOCK;
 const BASE_URL =
