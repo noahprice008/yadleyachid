@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Logo placeholder">
+  <rect width="256" height="256" rx="56" fill="#12306b"/>
+  <path d="M76 52h74l40 40v112a12 12 0 0 1-12 12H76a12 12 0 0 1-12-12V64a12 12 0 0 1 12-12z" fill="#ffffff"/>
+  <path d="M150 52l40 40h-28a12 12 0 0 1-12-12z" fill="#9cc4ee"/>
+  <rect x="86" y="110" width="84" height="10" rx="5" fill="#12306b"/>
+  <rect x="86" y="136" width="64" height="10" rx="5" fill="#5b93d6"/>
+  <rect x="86" y="162" width="76" height="10" rx="5" fill="#9cc4ee"/>
+  <rect x="86" y="188" width="44" height="10" rx="5" fill="#5b93d6"/>
+</svg>

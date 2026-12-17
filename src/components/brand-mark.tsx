@@ -1,4 +1,3 @@
-import logo from "@/assets/dochkal-logo.asset.json";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +17,7 @@ export function BrandMark({
           inverse ? "shadow-sm" : "border border-border",
         )}
       >
-        <img src={logo.url} alt="" width={256} height={256} className="size-full object-contain" />
+        <img src="/logo-placeholder.svg" alt="" width={256} height={256} className="size-full object-contain" />
       </span>
       <span className="min-w-0">
         <span
