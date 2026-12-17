@@ -88,7 +88,14 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
               <Mail className="size-4" aria-hidden="true" />
               <span>
-                {t("contact")}: {BRAND.CONTACT_EMAIL}
+                {t("contact")}:{" "}
+                <a
+                  dir="ltr"
+                  className="text-primary underline-offset-4 hover:underline"
+                  href={`mailto:${BRAND.CONTACT_EMAIL}`}
+                >
+                  {BRAND.CONTACT_EMAIL}
+                </a>
               </span>
             </div>
           </div>
