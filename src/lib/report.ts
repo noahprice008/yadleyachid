@@ -272,6 +272,8 @@ export function validateDetails(
   if (getAllMonths(details).length !== getTotalMonths(details))
     errors.startMonth = "יש לבחור חודש ושנה";
   if (details.householdSize < 1) errors.householdSize = "מספר הנפשות חייב להיות לפחות 1";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(details.reminderEmail.trim()))
+    errors.reminderEmail = "יש להזין כתובת דוא\"ל תקינה";
   if (!details.acknowledged) errors.acknowledged = "יש לקרוא ולאשר את ההצהרה כדי להמשיך";
   return errors;
 }
@@ -285,8 +287,6 @@ export function validatePersonalDetails(
   if (!isValidIsraeliId(details.idNumber))
     errors.idNumber = "יש להזין מספר תעודת זהות תקין בן 9 ספרות";
   if (!details.address.trim()) errors.address = "יש להזין כתובת עדכנית";
-  if (details.reminderEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(details.reminderEmail.trim()))
-    errors.reminderEmail = "כתובת הדוא\"ל אינה תקינה";
   if (!/^0\d{8,9}$/.test(details.phone.replace(/[-\s]/g, "")))
     errors.phone = "יש להזין מספר טלפון ישראלי תקין";
   return errors;

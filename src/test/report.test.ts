@@ -36,7 +36,7 @@ const validDetails: ReportDetails = {
   childUnder3BothWorking: false,
   address: "רחוב הדוגמה 1, תל אביב",
   phone: "0501234567",
-  reminderEmail: "",
+  reminderEmail: "client@example.com",
   acknowledged: true,
 };
 
