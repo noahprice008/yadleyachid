@@ -7,11 +7,15 @@ import type {
   ReportDetails,
 } from "@/lib/types";
 
-const USE_MOCK = import.meta.env["VITE_USE_MOCK"] !== "false";
+// Real reading is the default. The built-in demo (invented figures) runs only when VITE_USE_MOCK=true.
+const USE_MOCK = import.meta.env["VITE_USE_MOCK"] === "true";
 /** True while the app runs on built-in demo data instead of reading real documents. */
 export const IS_MOCK = USE_MOCK;
 const BASE_URL =
-  (import.meta.env["VITE_N8N_BASE_URL"] as string | undefined)?.replace(/\/$/, "") ?? "";
+  (
+    (import.meta.env["VITE_N8N_BASE_URL"] as string | undefined) ||
+    "https://n8n.elevex.digital/webhook/yad"
+  ).replace(/\/$/, "");
 
 function requireBaseUrl(): string {
   if (!BASE_URL) throw new Error("VITE_N8N_BASE_URL is not configured");
