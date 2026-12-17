@@ -273,7 +273,7 @@ export function validateDetails(
     errors.startMonth = "יש לבחור חודש ושנה";
   if (details.householdSize < 1) errors.householdSize = "מספר הנפשות חייב להיות לפחות 1";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(details.reminderEmail.trim()))
-    errors.reminderEmail = "יש להזין כתובת דוא\"ל תקינה";
+    errors.reminderEmail = 'יש להזין כתובת דוא"ל תקינה';
   if (!details.acknowledged) errors.acknowledged = "יש לקרוא ולאשר את ההצהרה כדי להמשיך";
   return errors;
 }

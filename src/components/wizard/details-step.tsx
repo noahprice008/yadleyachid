@@ -33,11 +33,7 @@ export function DetailsStep() {
         <h2 className="font-heading text-3xl font-bold text-primary">{t("detailsIntro")}</h2>
         <p className="mt-2 text-muted-foreground">{t("detailsIntroText")}</p>
         <div className="mt-8 max-w-sm">
-          <FormField
-            label={t("intakeEmail")}
-            htmlFor="reminderEmail"
-            error={errors.reminderEmail}
-          >
+          <FormField label={t("intakeEmail")} htmlFor="reminderEmail" error={errors.reminderEmail}>
             <Input
               id="reminderEmail"
               type="email"

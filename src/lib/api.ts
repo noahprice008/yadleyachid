@@ -6,11 +6,10 @@ import type {
   ReportDetails,
 } from "@/lib/types";
 
-const BASE_URL =
-  (
-    (import.meta.env["VITE_N8N_BASE_URL"] as string | undefined) ||
-    "https://n8n.elevex.digital/webhook/yad"
-  ).replace(/\/$/, "");
+const BASE_URL = (
+  (import.meta.env["VITE_N8N_BASE_URL"] as string | undefined) ||
+  "https://n8n.elevex.digital/webhook/yad"
+).replace(/\/$/, "");
 
 function requireBaseUrl(): string {
   if (!BASE_URL) throw new Error("VITE_N8N_BASE_URL is not configured");
