@@ -7,3 +7,12 @@
 - [x] Verify local font loading, phone layout, recovery paths, data erasure and exported files in the browser.
 
 Live n8n extraction waits for the external workflows and `VITE_N8N_BASE_URL`. The contact email remains `CONTACT_EMAIL`, and the legal pages require lawyer review.
+
+# Dec 17 2026 changes
+
+- [x] Consolidated report lines (telecom; property tax + water), removed safe-room line, grouped into categories, one-time column removed.
+- [x] One A4 page for PDF and Word (checked by converting the Word file and counting pages), digital signature, 100-file cap.
+- [x] Income/expense gap flag (over 2,000 either way), shorter step 1 (personal details confirmed on the review screen), demo-data banner and watermark.
+- [x] Optional full-year mode (12 months split into six 2-month reports, ZIP downloads) and an opt-in reminder box.
+
+Open: the `/extract`, `/compile` and `/reminder` n8n endpoints do not exist yet. Until they do the app runs on invented demo data. `/reminder` must keep only the email and send date and delete the address after sending.

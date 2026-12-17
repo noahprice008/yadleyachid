@@ -6,10 +6,12 @@ import {
   ACCEPTED_FILE_EXTENSIONS,
   ACCEPTED_FILE_TYPES,
   MAX_FILE_MB,
-  MAX_FILES_PER_MONTH_RECOMMENDED,
+  MAX_FILES,
+  MAX_TOTAL_MB,
 } from "@/config/app";
 import { useI18n } from "@/lib/i18n";
 import { createDemoFiles } from "@/lib/mock";
+import { getTotalMonths } from "@/lib/report";
 import { useReport } from "@/lib/report-context";
 
 function formatSize(bytes: number): string {
@@ -26,6 +28,7 @@ export function UploadStep() {
   const [addingDemo, setAddingDemo] = useState(false);
 
   const acceptFiles = (incoming: File[]) => {
+    const he = language === "he";
     const valid = incoming.filter((file) => {
       const extensionValid = /\.(pdf|jpe?g|png|webp)$/i.test(file.name);
       return (
@@ -34,15 +37,39 @@ export function UploadStep() {
         file.size <= MAX_FILE_MB * 1024 * 1024
       );
     });
+    const messages: string[] = [];
     const rejected = incoming.length - valid.length;
-    setError(
-      rejected
-        ? language === "he"
-          ? `${rejected} קבצים לא נוספו. בדקו את סוג הקובץ ואת הגבלת 15MB.`
-          : `${rejected} files were not added. Check the file type and 15MB limit.`
-        : "",
-    );
-    if (valid.length) addFiles(valid);
+    if (rejected)
+      messages.push(
+        he
+          ? `${rejected} קבצים לא נוספו. בדקו את סוג הקובץ ואת הגבלת ${MAX_FILE_MB}MB.`
+          : `${rejected} files were not added. Check the file type and ${MAX_FILE_MB}MB limit.`,
+      );
+    const room = Math.max(0, MAX_FILES - files.length);
+    let accepted = valid.slice(0, room);
+    if (valid.length > accepted.length)
+      messages.push(
+        he
+          ? `ניתן להעלות עד ${MAX_FILES} קבצים. ${valid.length - accepted.length} קבצים לא נוספו.`
+          : `You can upload up to ${MAX_FILES} files. ${valid.length - accepted.length} files were not added.`,
+      );
+    const usedBytes = files.reduce((sum, document) => sum + document.file.size, 0);
+    let running = usedBytes;
+    const withinSize = accepted.filter((file) => {
+      if (running + file.size > MAX_TOTAL_MB * 1024 * 1024) return false;
+      running += file.size;
+      return true;
+    });
+    if (withinSize.length < accepted.length) {
+      messages.push(
+        he
+          ? `הגעתם לגודל הכולל המרבי (${MAX_TOTAL_MB}MB). ${accepted.length - withinSize.length} קבצים לא נוספו.`
+          : `Total size limit reached (${MAX_TOTAL_MB}MB). ${accepted.length - withinSize.length} files were not added.`,
+      );
+      accepted = withinSize;
+    }
+    setError(messages.join(" "));
+    if (accepted.length) addFiles(accepted);
   };
 
   const addDemo = async () => {
@@ -145,10 +172,10 @@ export function UploadStep() {
             <span className="tabular-nums">{files.length}</span> {t("filesUploaded")}
           </h3>
           <span className="text-xs text-muted-foreground">
-            {MAX_FILES_PER_MONTH_RECOMMENDED} {t("recommended")}
+            {files.length}/{MAX_FILES} {t("recommended")}
           </span>
         </div>
-        {files.length > 0 && files.length < details.periodMonths * 3 && (
+        {files.length > 0 && files.length < getTotalMonths(details) * 3 && (
           <p className="mt-3 rounded-lg bg-warning p-3 text-sm leading-6 text-warning-foreground">
             {t("fewFiles")}
           </p>

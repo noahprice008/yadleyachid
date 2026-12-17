@@ -23,6 +23,8 @@ export interface ReportDetails {
   trusteeFileNumber: string;
   insolvencyFileNumber: string;
   periodMonths: ReportLength;
+  /** Secondary mode: 12 consecutive months, produced as six separate 2-month reports. */
+  splitYear: boolean;
   startMonth: string;
   householdSize: number;
   hasSpouse: boolean;
@@ -30,6 +32,8 @@ export interface ReportDetails {
   childUnder3BothWorking: boolean;
   address: string;
   phone: string;
+  /** Optional. Used only to pre-fill the reminder box; never sent anywhere else or printed in the report. */
+  reminderEmail: string;
   acknowledged: boolean;
 }
 
@@ -50,10 +54,30 @@ export interface ExtractedItem {
   direction: Direction;
   lineKey: string;
   confidence: number;
+  /** Set by the reading service; used by the compile step to avoid double counting. */
+  docType?: string;
+  holder?: string;
+  isCardSettlement?: boolean;
+  sourceRef?: string;
 }
+
+/** Personal details the extraction found in a document. Only values actually present are returned. */
+export type ExtractedProfile = Partial<
+  Pick<
+    ReportDetails,
+    | "fullName"
+    | "idNumber"
+    | "address"
+    | "phone"
+    | "hasSpouse"
+    | "childrenCount"
+    | "childUnder3BothWorking"
+  >
+>;
 
 export interface ExtractResponse {
   ok: boolean;
+  profile?: ExtractedProfile;
   docType: DocType;
   periodCovered: string[];
   items: ExtractedItem[];

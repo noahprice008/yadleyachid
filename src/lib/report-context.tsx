@@ -9,12 +9,13 @@ import {
   type ReactNode,
 } from "react";
 import { compileReport, extractDocument } from "@/lib/api";
-import { createEmptyCells, getPeriodMonths, normalizeAmount, ONE_TIME_KEY } from "@/lib/report";
-import { MAX_CONCURRENT_EXTRACTIONS, MAX_EXTRACTION_RETRIES } from "@/config/app";
+import { getAllMonths, normalizeAmount } from "@/lib/report";
+import { MAX_CONCURRENT_EXTRACTIONS, MAX_EXTRACTION_RETRIES, MAX_FILES } from "@/config/app";
 import type {
   CellFlag,
   CompileResponse,
   CustomLine,
+  ExtractedProfile,
   ExtractionRecord,
   ReportDetails,
   ReportSection,
@@ -27,13 +28,15 @@ const INITIAL_DETAILS: ReportDetails = {
   trusteeFileNumber: "",
   insolvencyFileNumber: "",
   periodMonths: 2,
+  splitYear: false,
   startMonth: "2026-01",
   householdSize: 4,
-  hasSpouse: true,
-  childrenCount: 2,
+  hasSpouse: false,
+  childrenCount: 0,
   childUnder3BothWorking: false,
   address: "",
   phone: "",
+  reminderEmail: "",
   acknowledged: false,
 };
 
@@ -51,6 +54,8 @@ interface ReportContextValue {
   hasCompiled: boolean;
   reviewConfirmed: boolean;
   downloadConfirmed: boolean;
+  signature: string | null;
+  signedAt: string;
   setCurrentStep: (step: number) => void;
   updateDetails: <K extends keyof ReportDetails>(key: K, value: ReportDetails[K]) => void;
   addFiles: (files: File[]) => void;
@@ -63,6 +68,7 @@ interface ReportContextValue {
   updateCustomLabel: (id: string, label: string) => void;
   setReviewConfirmed: (value: boolean) => void;
   setDownloadConfirmed: (value: boolean) => void;
+  setSignature: (dataUrl: string | null) => void;
   resetAll: () => void;
 }
 
@@ -96,6 +102,8 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   const [hasCompiled, setHasCompiled] = useState(false);
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
   const [downloadConfirmed, setDownloadConfirmed] = useState(false);
+  const [signature, setSignatureState] = useState<string | null>(null);
+  const [signedAt, setSignedAt] = useState("");
   const processingRef = useRef(false);
 
   const hasData = Boolean(details.fullName || details.idNumber || files.length || hasCompiled);
@@ -117,7 +125,12 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   );
 
   const addFiles = useCallback((incoming: File[]) => {
-    setFiles((current) => [...current, ...incoming.map(makeDocument)]);
+    setFiles((current) => [...current, ...incoming.map(makeDocument)].slice(0, MAX_FILES));
+  }, []);
+
+  const setSignature = useCallback((dataUrl: string | null) => {
+    setSignatureState(dataUrl);
+    setSignedAt(dataUrl ? new Date().toLocaleDateString("he-IL") : "");
   }, []);
 
   const removeFile = useCallback((id: string) => {
@@ -183,6 +196,28 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       try {
         const compiled = await compileReport(details, records);
         setCells(compiled.cells);
+        setDetails((current) => {
+          const found = records.reduce<ExtractedProfile>(
+            (profile, record) => ({ ...record.profile, ...profile }),
+            {},
+          );
+          const total = (key: string) =>
+            Object.values(compiled.cells[key] ?? {}).reduce((sum, value) => sum + value, 0);
+          return {
+            ...current,
+            fullName: current.fullName || found.fullName || "",
+            idNumber: current.idNumber || found.idNumber || "",
+            address: current.address || found.address || "",
+            phone: current.phone || found.phone || "",
+            hasSpouse:
+              current.hasSpouse || found.hasSpouse === true || total("income_salary_spouse") > 0,
+            childrenCount: current.childrenCount || found.childrenCount || 0,
+            childUnder3BothWorking:
+              current.childUnder3BothWorking ||
+              found.childUnder3BothWorking === true ||
+              total("exp_childcare_under_3") > 0,
+          };
+        });
         setFlags(compiled.flags);
         setMissingMonths(compiled.missingMonths);
         setHasCompiled(true);
@@ -210,7 +245,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   );
 
   const chooseManualEntry = useCallback(() => {
-    const months = getPeriodMonths(details.startMonth, details.periodMonths);
+    const months = getAllMonths(details);
     const highlighted = [
       ...missingMonths.bank.map((month) => `income_salary_self:${month}`),
       ...missingMonths.creditCard.map((month) => `exp_food:${month}`),
@@ -248,13 +283,13 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         label: section === "income" ? "הכנסה נוספת" : "הוצאה נוספת חריגה",
       };
       setCustomLines((current) => [...current, line]);
-      const months = [...getPeriodMonths(details.startMonth, details.periodMonths), ONE_TIME_KEY];
+      const months = getAllMonths(details);
       setCells((current) => ({
         ...current,
         [id]: Object.fromEntries(months.map((month) => [month, 0])),
       }));
     },
-    [details.periodMonths, details.startMonth],
+    [details],
   );
 
   const updateCustomLabel = useCallback((id: string, label: string) => {
@@ -276,6 +311,8 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     setHasCompiled(false);
     setReviewConfirmed(false);
     setDownloadConfirmed(false);
+    setSignatureState(null);
+    setSignedAt("");
   }, []);
 
   const value = useMemo<ReportContextValue>(
@@ -293,6 +330,8 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       hasCompiled,
       reviewConfirmed,
       downloadConfirmed,
+      signature,
+      signedAt,
       setCurrentStep,
       updateDetails,
       addFiles,
@@ -305,6 +344,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       updateCustomLabel,
       setReviewConfirmed,
       setDownloadConfirmed,
+      setSignature,
       resetAll,
     }),
     [
@@ -321,6 +361,8 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       hasCompiled,
       reviewConfirmed,
       downloadConfirmed,
+      signature,
+      signedAt,
       updateDetails,
       addFiles,
       removeFile,
@@ -330,6 +372,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       updateCell,
       addCustomLine,
       updateCustomLabel,
+      setSignature,
       resetAll,
     ],
   );

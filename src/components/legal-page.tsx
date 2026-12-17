@@ -17,6 +17,10 @@ const copy = {
         "המידע והקבצים נשמרים בזיכרון הדף בלבד. איננו שומרים עותק של הדו״ח או המסמכים אצלנו. רענון או סגירת הדף מוחקים את המידע.",
       ],
       [
+        "תזכורת (אופציונלי)",
+        "רק אם תבקשו תזכורת להגשת הדו״ח הבא, נשמור את כתובת הדוא״ל ואת מועד התזכורת בלבד, לצורך שליחת הודעה אחת. הכתובת נמחקת מיד לאחר השליחה. שום מסמך או נתון מהדו״ח אינו נשמר.",
+      ],
+      [
         "עיבוד אוטומטי",
         "המסמכים נקראים באופן אוטומטי, לרבות באמצעות שירותי עיבוד או בינה מלאכותית, אך ורק כדי לזהות נתונים ולהפיק את הדו״ח. במצב הדמו לא נשלחים מסמכים לשירות חיצוני.",
       ],
@@ -37,6 +41,10 @@ const copy = {
       [
         "No information storage",
         "Information and files live only in the page’s memory. We do not keep a copy of the report or documents. Refreshing or closing the page erases them.",
+      ],
+      [
+        "Reminder (optional)",
+        "Only if you ask for a reminder to submit your next report, we keep your email address and the reminder date, to send one message. The address is deleted right after it is sent. No document or report data is kept.",
       ],
       [
         "Automated processing",
