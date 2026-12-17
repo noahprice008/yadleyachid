@@ -29,6 +29,12 @@ function Index() {
     { icon: UploadCloud, title: t("stepUpload"), text: t("stepUploadText") },
     { icon: FileCheck2, title: t("stepReview"), text: t("stepReviewText") },
   ];
+  const docGroups = [
+    { title: t("incomeDocs"), text: t("incomeDocsList") },
+    { title: t("housingDocs"), text: t("housingDocsList") },
+    { title: t("billsDocs"), text: t("billsDocsList") },
+    { title: t("otherDocs"), text: t("otherDocsList") },
+  ];
   return (
     <>
       <section className="relative overflow-hidden border-b border-border bg-card">
@@ -73,34 +79,25 @@ function Index() {
               className="absolute -inset-4 rounded-3xl border border-primary/10"
               aria-hidden="true"
             />
-            <div
-              className="relative rounded-2xl border border-border bg-paper p-6 shadow-xl sm:p-8"
-              dir="rtl"
-            >
-              <div className="flex items-center justify-between border-b border-primary/15 pb-5">
-                <div>
-                  <p className="text-xs text-muted-foreground">{t("sampleLabel")}</p>
-                  <h2 className="mt-1 font-heading text-2xl font-bold text-primary">
-                    {t("sampleTitle")}
-                  </h2>
-                </div>
-                <Files className="size-9 text-primary/50" strokeWidth={1.4} aria-hidden="true" />
+            <div className="relative rounded-2xl border border-border bg-paper p-6 shadow-xl sm:p-8">
+              <div className="flex items-center justify-between border-b border-primary/15 pb-4">
+                <h2 className="font-heading text-2xl font-bold text-primary">{t("readyTitle")}</h2>
+                <Files className="size-8 text-primary/50" strokeWidth={1.4} aria-hidden="true" />
               </div>
-              <p className="mt-4 text-sm text-muted-foreground">{t("samplePeriod")}</p>
-              <div className="mt-6 space-y-3">
-                <div className="flex items-center justify-between rounded-lg bg-secondary p-4">
-                  <span className="text-sm">{t("sampleIncome")}</span>
-                  <strong className="text-lg tabular-nums">₪20,500</strong>
-                </div>
-                <div className="flex items-center justify-between rounded-lg bg-muted p-4">
-                  <span className="text-sm">{t("sampleExpense")}</span>
-                  <strong className="text-lg tabular-nums">₪15,340</strong>
-                </div>
-              </div>
-              <div className="mt-6 flex items-center gap-2 border-t border-border pt-5 text-sm text-success-foreground">
-                <FileCheck2 className="size-5" aria-hidden="true" />
-                <span>{t("sampleReady")}</span>
-              </div>
+              <ul className="mt-5 space-y-4">
+                {docGroups.map((group) => (
+                  <li key={group.title} className="flex items-start gap-3">
+                    <Check className="mt-1 size-4 shrink-0 text-primary" aria-hidden="true" />
+                    <div>
+                      <p className="font-semibold text-primary">{group.title}</p>
+                      <p className="text-sm leading-6 text-muted-foreground">{group.text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-5 border-t border-border pt-4 text-sm text-muted-foreground">
+                {t("readyNote")}
+              </p>
             </div>
           </div>
         </div>
