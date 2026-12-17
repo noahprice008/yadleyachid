@@ -11,7 +11,6 @@ import {
   getRowTotal,
   normalizeAmount,
 } from "@/lib/report";
-import { IS_MOCK } from "@/lib/api";
 import { useReport } from "@/lib/report-context";
 import { BRAND } from "@/config/brand";
 import { cn } from "@/lib/utils";
@@ -261,16 +260,6 @@ export const ReportDocument = forwardRef<HTMLDivElement, { editable?: boolean; m
         dir="rtl"
         lang="he"
       >
-        {IS_MOCK && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
-          >
-            <span className="-rotate-[28deg] select-none text-7xl font-black text-destructive/15">
-              נתוני הדגמה
-            </span>
-          </div>
-        )}
         <header className="border-b-2 border-primary pb-2 text-center">
           <p className="text-[10px] tracking-wide text-muted-foreground">{BRAND.nameHe}</p>
           <h2 className="mt-1 font-heading text-lg font-bold text-primary">

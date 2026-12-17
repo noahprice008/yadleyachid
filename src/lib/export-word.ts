@@ -32,7 +32,6 @@ interface WordInput {
   customLines: CustomLine[];
   signature?: string | null;
   signedAt?: string;
-  demo?: boolean;
   /** Months of this report; defaults to the whole period. */
   months?: string[];
 }
@@ -233,9 +232,6 @@ export async function generateWordReport(input: WordInput): Promise<Blob> {
       })
     : null;
   const children = [
-    ...(input.demo
-      ? [paragraph("נתוני הדגמה בלבד - אין להגיש מסמך זה", { bold: true, center: true })]
-      : []),
     paragraph(`דו״ח על הכנסות והוצאות לחודשים ${getReportPeriodLabel(months)}`, {
       bold: true,
       center: true,

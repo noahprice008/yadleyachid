@@ -14,7 +14,6 @@ import { SignaturePad } from "@/components/signature-pad";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { IS_MOCK } from "@/lib/api";
 import { deliverFile } from "@/lib/download";
 import { useI18n } from "@/lib/i18n";
 import { getReportPeriods } from "@/lib/report";
@@ -76,7 +75,6 @@ export function DownloadStep() {
               customLines,
               signature,
               signedAt,
-              demo: IS_MOCK,
               months,
             }),
           ),

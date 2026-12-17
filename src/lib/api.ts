@@ -1,4 +1,3 @@
-import { mockCompile, mockExtract } from "@/lib/mock";
 import { getTotalMonths } from "@/lib/report";
 import type {
   CompileResponse,
@@ -7,10 +6,6 @@ import type {
   ReportDetails,
 } from "@/lib/types";
 
-// Demo mode (invented figures) is switched off for good: every figure must come from the customer's documents.
-const USE_MOCK = false as boolean;
-/** True while the app runs on built-in demo data instead of reading real documents. */
-export const IS_MOCK = USE_MOCK;
 const BASE_URL =
   (
     (import.meta.env["VITE_N8N_BASE_URL"] as string | undefined) ||
@@ -32,7 +27,6 @@ export async function extractDocument(
   details: ReportDetails,
   index: number,
 ): Promise<ExtractResponse> {
-  if (USE_MOCK) return mockExtract(index, details.startMonth, getTotalMonths(details));
   const body = new FormData();
   body.append("file", file);
   body.append("periodStart", details.startMonth);
@@ -50,7 +44,6 @@ export async function compileReport(
   details: ReportDetails,
   extractions: ExtractionRecord[],
 ): Promise<CompileResponse> {
-  if (USE_MOCK) return mockCompile(details, extractions);
   const items = extractions.flatMap((record) =>
     record.items.map((item) => ({ ...item, fileId: record.fileId })),
   );
@@ -75,7 +68,6 @@ export async function compileReport(
 }
 
 export async function reportProblem(errorCode: string, step: string): Promise<void> {
-  if (USE_MOCK) return;
   await fetch(`${requireBaseUrl()}/report-problem`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -89,10 +81,6 @@ export async function reportProblem(errorCode: string, step: string): Promise<vo
  * the email address and the send date, nothing from the report or documents.
  */
 export async function scheduleReminder(email: string, months: 2 | 6): Promise<void> {
-  if (USE_MOCK) {
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    return;
-  }
   const response = await fetch(`${requireBaseUrl()}/reminder`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

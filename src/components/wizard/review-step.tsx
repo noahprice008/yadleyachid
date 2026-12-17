@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/lib/i18n";
-import { IS_MOCK } from "@/lib/api";
 import { DISCREPANCY_THRESHOLD } from "@/config/app";
 import { useReport } from "@/lib/report-context";
 import {
@@ -48,14 +47,6 @@ export function ReviewStep() {
 
   return (
     <div>
-      {IS_MOCK && (
-        <div
-          role="status"
-          className="mx-auto mb-5 max-w-6xl rounded-xl border-2 border-destructive/40 bg-destructive/10 p-4 font-medium text-destructive"
-        >
-          {t("demoBanner")}
-        </div>
-      )}
       <div className="mx-auto mb-5 flex max-w-6xl items-start gap-3 rounded-xl border border-warning-foreground/25 bg-warning p-4 text-warning-foreground">
         <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
         <p className="font-medium">{t("reviewWarning")}</p>

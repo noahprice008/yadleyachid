@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { IS_MOCK, scheduleReminder } from "@/lib/api";
+import { scheduleReminder } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useReport } from "@/lib/report-context";
 
@@ -70,7 +70,6 @@ export function ReminderBox() {
           <span>
             {t("reminderDone")} <span dir="ltr">{email.trim()}</span> · {months}{" "}
             {t("reminderMonthsUnit")}
-            {IS_MOCK && <span className="block font-medium">{t("reminderDemo")}</span>}
           </span>
         </p>
       )}
