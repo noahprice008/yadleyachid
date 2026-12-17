@@ -142,6 +142,8 @@
   "reminderWhen": "When to remind",
   "reminder2": "In 2 months",
   "reminder6": "In 6 months",
+  "intakeEmail": "Email (optional, only if you want a reminder)",
+  "intakeEmailHint": "Used only if you ask for a reminder for your next report at the end. It is not stored and does not appear in the report.",
   "reminderEmail": "Email address",
   "reminderSet": "Set reminder",
   "reminderConfirmQuestion": "We will send a one-time reminder to",

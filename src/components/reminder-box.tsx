@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { IS_MOCK, scheduleReminder } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { useReport } from "@/lib/report-context";
 
 type Stage = "form" | "confirm" | "saving" | "done";
 
@@ -14,9 +15,10 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /** Optional, opt-in reminder for the next report. The email only ever goes to the reminder endpoint. */
 export function ReminderBox() {
   const { t } = useI18n();
-  const [enabled, setEnabled] = useState(false);
+  const { details } = useReport();
+  const [enabled, setEnabled] = useState(Boolean(details.reminderEmail));
   const [months, setMonths] = useState<2 | 6>(2);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(details.reminderEmail.trim());
   const [stage, setStage] = useState<Stage>("form");
   const [error, setError] = useState("");
 

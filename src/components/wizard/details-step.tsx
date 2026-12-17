@@ -146,6 +146,25 @@ export function DetailsStep() {
           </div>
         </fieldset>
 
+        <div className="mt-6 max-w-sm">
+          <FormField
+            label={t("intakeEmail")}
+            htmlFor="reminderEmail"
+            error={errors.reminderEmail}
+          >
+            <Input
+              id="reminderEmail"
+              type="email"
+              dir="ltr"
+              autoComplete="email"
+              value={details.reminderEmail}
+              onChange={(event) => updateDetails("reminderEmail", event.target.value)}
+              {...errorProps("reminderEmail")}
+            />
+          </FormField>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("intakeEmailHint")}</p>
+        </div>
+
         <p className="mt-8 rounded-xl bg-secondary p-4 text-sm leading-6 text-secondary-foreground">
           {t("autoReadNote")}
         </p>

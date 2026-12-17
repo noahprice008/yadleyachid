@@ -285,6 +285,8 @@ export function validatePersonalDetails(
   if (!isValidIsraeliId(details.idNumber))
     errors.idNumber = "יש להזין מספר תעודת זהות תקין בן 9 ספרות";
   if (!details.address.trim()) errors.address = "יש להזין כתובת עדכנית";
+  if (details.reminderEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(details.reminderEmail.trim()))
+    errors.reminderEmail = "כתובת הדוא\"ל אינה תקינה";
   if (!/^0\d{8,9}$/.test(details.phone.replace(/[-\s]/g, "")))
     errors.phone = "יש להזין מספר טלפון ישראלי תקין";
   return errors;

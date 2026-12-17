@@ -36,6 +36,7 @@ const INITIAL_DETAILS: ReportDetails = {
   childUnder3BothWorking: false,
   address: "",
   phone: "",
+  reminderEmail: "",
   acknowledged: false,
 };
 

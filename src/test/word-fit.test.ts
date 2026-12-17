@@ -18,6 +18,7 @@ const details: ReportDetails = {
   childUnder3BothWorking: true,
   address: "רחוב הדוגמה 1, תל אביב",
   phone: "0501234567",
+  reminderEmail: "",
   acknowledged: true,
 };
 

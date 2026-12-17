@@ -32,6 +32,8 @@ export interface ReportDetails {
   childUnder3BothWorking: boolean;
   address: string;
   phone: string;
+  /** Optional. Used only to pre-fill the reminder box; never sent anywhere else or printed in the report. */
+  reminderEmail: string;
   acknowledged: boolean;
 }
 
