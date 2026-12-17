@@ -1,4 +1,4 @@
-import { Scale } from "lucide-react";
+import logo from "@/assets/dochkal-logo.asset.json";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -14,22 +14,20 @@ export function BrandMark({
     <span className="flex min-w-0 items-center gap-3">
       <span
         className={cn(
-          "grid size-11 shrink-0 place-items-center rounded-xl border",
-          inverse
-            ? "border-primary-foreground/25 bg-primary-foreground/10 text-primary-foreground"
-            : "border-primary/15 bg-secondary text-primary",
+          "grid size-12 shrink-0 place-items-center rounded-xl bg-card p-1.5",
+          inverse ? "shadow-sm" : "border border-border",
         )}
       >
-        <Scale className="size-6" strokeWidth={1.6} aria-hidden="true" />
+        <img src={logo.url} alt="" width={256} height={256} className="size-full object-contain" />
       </span>
       <span className="min-w-0">
         <span
           className={cn(
-            "block truncate font-heading text-2xl font-bold leading-none",
+            "block truncate font-body text-3xl font-bold leading-none tracking-tight",
             inverse ? "text-primary-foreground" : "text-primary",
           )}
         >
-          {brandName}
+          <span dir="rtl">{brandName}</span>
         </span>
         {!compact && (
           <span

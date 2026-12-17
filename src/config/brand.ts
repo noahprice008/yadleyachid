@@ -1,10 +1,10 @@
 export const BRAND = {
-  nameHe: "יד ליחיד",
-  nameEn: "Yad LaYachid",
-  logoTextHe: "יד ליחיד",
-  logoTextEn: "Yad LaYachid",
-  taglineHe: "יד מלווה בדרך לשיקום כלכלי",
-  taglineEn: "A helping hand through financial recovery",
+  nameHe: "דוחקל",
+  nameEn: "דוחקל",
+  logoTextHe: "דוחקל",
+  logoTextEn: "דוחקל",
+  taglineHe: "המסמכים שלכם. דו״ח ברור.",
+  taglineEn: "Your documents. One clear report.",
   descriptionHe: "הפקת דו״ח הכנסות והוצאות ממסמכים פיננסיים, בפרטיות ובפשטות.",
   descriptionEn:
     "Create an income and expense report from financial documents, privately and simply.",

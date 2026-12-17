@@ -1,5 +1,6 @@
 # Current work
 
+- [x] Apply the דוחקל name, professional teal-and-ink identity, logo and favicon; verify both languages and phone layout.
 - [x] Build the branded Hebrew/English shell, landing page and draft legal pages.
 - [x] Implement the in-memory five-step wizard, validation, uploads and mock processing.
 - [x] Build the editable Hebrew report and browser-generated Word, PDF and supporting-document downloads.

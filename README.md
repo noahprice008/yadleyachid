@@ -1,4 +1,4 @@
-# יד ליחיד / Yad LaYachid
+# דוחקל
 
 A Hebrew-first, front-end-only income and expense report generator for Israeli insolvency proceedings. The default mock mode provides a complete family-of-four demo without sending documents anywhere.
 
