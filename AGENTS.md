@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture
+
+- Keep the app entirely browser-side: React memory is the only user-data store, and the sole external API client is the typed n8n webhook client with mock mode on by default; this protects sensitive financial documents and meets the no-persistence requirement.
+- Define report line keys and report calculations in `src/lib/report.ts` and reuse them across editing, mocks and exports so every output shows the same values.

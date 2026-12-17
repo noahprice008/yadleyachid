@@ -1,0 +1,344 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { compileReport, extractDocument } from "@/lib/api";
+import { createEmptyCells, getPeriodMonths, normalizeAmount, ONE_TIME_KEY } from "@/lib/report";
+import { MAX_CONCURRENT_EXTRACTIONS, MAX_EXTRACTION_RETRIES } from "@/config/app";
+import type {
+  CellFlag,
+  CompileResponse,
+  CustomLine,
+  ExtractionRecord,
+  ReportDetails,
+  ReportSection,
+  UploadedDocument,
+} from "@/lib/types";
+
+const INITIAL_DETAILS: ReportDetails = {
+  fullName: "",
+  idNumber: "",
+  trusteeFileNumber: "",
+  insolvencyFileNumber: "",
+  periodMonths: 2,
+  startMonth: "2026-01",
+  householdSize: 4,
+  hasSpouse: true,
+  childrenCount: 2,
+  childUnder3BothWorking: false,
+  address: "",
+  phone: "",
+  acknowledged: false,
+};
+
+interface ReportContextValue {
+  details: ReportDetails;
+  files: UploadedDocument[];
+  cells: Record<string, Record<string, number>>;
+  flags: CellFlag[];
+  missingMonths: CompileResponse["missingMonths"];
+  customLines: CustomLine[];
+  manualCells: string[];
+  currentStep: number;
+  processing: boolean;
+  processingError: string;
+  hasCompiled: boolean;
+  reviewConfirmed: boolean;
+  downloadConfirmed: boolean;
+  setCurrentStep: (step: number) => void;
+  updateDetails: <K extends keyof ReportDetails>(key: K, value: ReportDetails[K]) => void;
+  addFiles: (files: File[]) => void;
+  removeFile: (id: string) => void;
+  processDocuments: (documents?: UploadedDocument[]) => Promise<void>;
+  replaceAndProcess: (id: string, file: File) => Promise<void>;
+  chooseManualEntry: () => void;
+  updateCell: (lineKey: string, month: string, value: string | number) => void;
+  addCustomLine: (section: ReportSection) => void;
+  updateCustomLabel: (id: string, label: string) => void;
+  setReviewConfirmed: (value: boolean) => void;
+  setDownloadConfirmed: (value: boolean) => void;
+  resetAll: () => void;
+}
+
+const ReportContext = createContext<ReportContextValue | null>(null);
+
+function makeDocument(file: File): UploadedDocument {
+  return {
+    id: crypto.randomUUID(),
+    file,
+    status: "waiting",
+    attempts: 0,
+    periodCovered: [],
+    issues: [],
+  };
+}
+
+export function ReportProvider({ children }: { children: ReactNode }) {
+  const [details, setDetails] = useState<ReportDetails>(INITIAL_DETAILS);
+  const [files, setFiles] = useState<UploadedDocument[]>([]);
+  const [cells, setCells] = useState<Record<string, Record<string, number>>>({});
+  const [flags, setFlags] = useState<CellFlag[]>([]);
+  const [missingMonths, setMissingMonths] = useState<CompileResponse["missingMonths"]>({
+    bank: [],
+    creditCard: [],
+  });
+  const [customLines, setCustomLines] = useState<CustomLine[]>([]);
+  const [manualCells, setManualCells] = useState<string[]>([]);
+  const [currentStep, setCurrentStep] = useState(1);
+  const [processing, setProcessing] = useState(false);
+  const [processingError, setProcessingError] = useState("");
+  const [hasCompiled, setHasCompiled] = useState(false);
+  const [reviewConfirmed, setReviewConfirmed] = useState(false);
+  const [downloadConfirmed, setDownloadConfirmed] = useState(false);
+  const processingRef = useRef(false);
+
+  const hasData = Boolean(details.fullName || details.idNumber || files.length || hasCompiled);
+  useEffect(() => {
+    if (!hasData) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasData]);
+
+  const updateDetails = useCallback(
+    <K extends keyof ReportDetails>(key: K, value: ReportDetails[K]) => {
+      setDetails((current) => ({ ...current, [key]: value }));
+    },
+    [],
+  );
+
+  const addFiles = useCallback((incoming: File[]) => {
+    setFiles((current) => [...current, ...incoming.map(makeDocument)]);
+  }, []);
+
+  const removeFile = useCallback((id: string) => {
+    setFiles((current) => current.filter((document) => document.id !== id));
+  }, []);
+
+  const processDocuments = useCallback(
+    async (documents?: UploadedDocument[]) => {
+      const snapshot = documents ?? files;
+      if (!snapshot.length || processingRef.current) return;
+      processingRef.current = true;
+      setProcessing(true);
+      setProcessingError("");
+      setHasCompiled(false);
+      setFiles(
+        snapshot.map((document) => ({ ...document, status: "waiting", issues: [], attempts: 0 })),
+      );
+      const records: ExtractionRecord[] = [];
+      let nextIndex = 0;
+
+      const updateDocument = (id: string, update: Partial<UploadedDocument>) => {
+        setFiles((current) =>
+          current.map((document) => (document.id === id ? { ...document, ...update } : document)),
+        );
+      };
+
+      const worker = async () => {
+        while (nextIndex < snapshot.length) {
+          const index = nextIndex;
+          nextIndex += 1;
+          const document = snapshot[index];
+          if (!document) continue;
+          updateDocument(document.id, { status: "reading" });
+          let lastError = "";
+          for (let attempt = 0; attempt <= MAX_EXTRACTION_RETRIES; attempt += 1) {
+            try {
+              updateDocument(document.id, { attempts: attempt + 1 });
+              const result = await extractDocument(document.file, details, index);
+              if (!result.ok) throw new Error("Extraction failed");
+              records.push({ ...result, fileId: document.id });
+              updateDocument(document.id, {
+                status: "done",
+                docType: result.docType,
+                periodCovered: result.periodCovered,
+                issues: result.issues,
+              });
+              lastError = "";
+              break;
+            } catch {
+              lastError =
+                "לא הצלחנו לקרוא את המסמך. אפשר להעלות אותו מחדש או להזין את הנתונים ידנית.";
+            }
+          }
+          if (lastError) updateDocument(document.id, { status: "problem", issues: [lastError] });
+        }
+      };
+
+      await Promise.all(
+        Array.from({ length: Math.min(MAX_CONCURRENT_EXTRACTIONS, snapshot.length) }, () =>
+          worker(),
+        ),
+      );
+      try {
+        const compiled = await compileReport(details, records);
+        setCells(compiled.cells);
+        setFlags(compiled.flags);
+        setMissingMonths(compiled.missingMonths);
+        setHasCompiled(true);
+      } catch {
+        setProcessingError(
+          "לא הצלחנו לחבר את הנתונים לדו״ח. בדקו את החיבור ונסו שוב, או פנו לצוות באמצעות פרטי הקשר בתחתית העמוד.",
+        );
+      } finally {
+        setProcessing(false);
+        processingRef.current = false;
+      }
+    },
+    [details, files],
+  );
+
+  const replaceAndProcess = useCallback(
+    async (id: string, file: File) => {
+      const updated = files.map((document) =>
+        document.id === id ? { ...makeDocument(file), id } : document,
+      );
+      setFiles(updated);
+      await processDocuments(updated);
+    },
+    [files, processDocuments],
+  );
+
+  const chooseManualEntry = useCallback(() => {
+    const months = getPeriodMonths(details.startMonth, details.periodMonths);
+    const highlighted = [
+      ...missingMonths.bank.map((month) => `income_salary_self:${month}`),
+      ...missingMonths.creditCard.map((month) => `exp_food:${month}`),
+      ...files
+        .filter((document) => document.status === "problem")
+        .flatMap((document) =>
+          months.map(
+            (month) =>
+              `${document.docType === "payslip" ? "income_salary_self" : "exp_other_exceptional"}:${month}`,
+          ),
+        ),
+    ];
+    setManualCells(highlighted);
+    setCurrentStep(4);
+  }, [details, files, missingMonths]);
+
+  const updateCell = useCallback((lineKey: string, month: string, value: string | number) => {
+    const normalized = normalizeAmount(value);
+    setCells((current) => ({
+      ...current,
+      [lineKey]: { ...current[lineKey], [month]: normalized },
+    }));
+    const cellId = `${lineKey}:${month}`;
+    setManualCells((current) => (current.includes(cellId) ? current : [...current, cellId]));
+    setReviewConfirmed(false);
+    setDownloadConfirmed(false);
+  }, []);
+
+  const addCustomLine = useCallback(
+    (section: ReportSection) => {
+      const id = `custom_${section}_${crypto.randomUUID()}`;
+      const line: CustomLine = {
+        id,
+        section,
+        label: section === "income" ? "הכנסה נוספת" : "הוצאה נוספת חריגה",
+      };
+      setCustomLines((current) => [...current, line]);
+      const months = [...getPeriodMonths(details.startMonth, details.periodMonths), ONE_TIME_KEY];
+      setCells((current) => ({
+        ...current,
+        [id]: Object.fromEntries(months.map((month) => [month, 0])),
+      }));
+    },
+    [details.periodMonths, details.startMonth],
+  );
+
+  const updateCustomLabel = useCallback((id: string, label: string) => {
+    setCustomLines((current) =>
+      current.map((line) => (line.id === id ? { ...line, label } : line)),
+    );
+  }, []);
+
+  const resetAll = useCallback(() => {
+    setDetails(INITIAL_DETAILS);
+    setFiles([]);
+    setCells({});
+    setFlags([]);
+    setMissingMonths({ bank: [], creditCard: [] });
+    setCustomLines([]);
+    setManualCells([]);
+    setCurrentStep(1);
+    setProcessingError("");
+    setHasCompiled(false);
+    setReviewConfirmed(false);
+    setDownloadConfirmed(false);
+  }, []);
+
+  const value = useMemo<ReportContextValue>(
+    () => ({
+      details,
+      files,
+      cells,
+      flags,
+      missingMonths,
+      customLines,
+      manualCells,
+      currentStep,
+      processing,
+      processingError,
+      hasCompiled,
+      reviewConfirmed,
+      downloadConfirmed,
+      setCurrentStep,
+      updateDetails,
+      addFiles,
+      removeFile,
+      processDocuments,
+      replaceAndProcess,
+      chooseManualEntry,
+      updateCell,
+      addCustomLine,
+      updateCustomLabel,
+      setReviewConfirmed,
+      setDownloadConfirmed,
+      resetAll,
+    }),
+    [
+      details,
+      files,
+      cells,
+      flags,
+      missingMonths,
+      customLines,
+      manualCells,
+      currentStep,
+      processing,
+      processingError,
+      hasCompiled,
+      reviewConfirmed,
+      downloadConfirmed,
+      updateDetails,
+      addFiles,
+      removeFile,
+      processDocuments,
+      replaceAndProcess,
+      chooseManualEntry,
+      updateCell,
+      addCustomLine,
+      updateCustomLabel,
+      resetAll,
+    ],
+  );
+
+  return <ReportContext.Provider value={value}>{children}</ReportContext.Provider>;
+}
+
+export function useReport(): ReportContextValue {
+  const context = useContext(ReportContext);
+  if (!context) throw new Error("useReport must be used inside ReportProvider");
+  return context;
+}
