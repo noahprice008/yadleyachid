@@ -11,5 +11,5 @@ export const ACCEPTED_FILE_TYPES = [
   "image/webp",
 ] as const;
 export const ACCEPTED_FILE_EXTENSIONS = ".pdf,.jpg,.jpeg,.png,.webp";
-export const MAX_CONCURRENT_EXTRACTIONS = 8;
+export const MAX_CONCURRENT_EXTRACTIONS = 2;
 export const MAX_EXTRACTION_RETRIES = 2;
