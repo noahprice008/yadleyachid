@@ -1,4 +1,4 @@
-import { createEmptyCells, getPeriodMonths, ONE_TIME_KEY } from "@/lib/report";
+import { createEmptyCells, getAllMonths, getPeriodMonths } from "@/lib/report";
 import { BRAND } from "@/config/brand";
 import type {
   CompileResponse,
@@ -24,7 +24,7 @@ function delay(milliseconds: number): Promise<void> {
 export async function mockExtract(
   index: number,
   periodStart: string,
-  periodMonths: 2 | 6,
+  periodMonths: number,
 ): Promise<ExtractResponse> {
   await delay(450 + index * 90);
   const months = getPeriodMonths(periodStart, periodMonths);
@@ -58,26 +58,23 @@ export async function mockCompile(
   extractions: ExtractionRecord[],
 ): Promise<CompileResponse> {
   await delay(700);
-  const months = getPeriodMonths(details.startMonth, details.periodMonths);
+  const months = getAllMonths(details);
   const cells = createEmptyCells(months);
+  // DEMO DATA ONLY: invented figures so the screens and exports can be tested without the real
+  // extraction service. Lines with no supporting document in the demo (car, rental income, etc.) stay 0.
   const monthly: Record<string, number> = {
     income_salary_self: 12500,
     income_salary_spouse: details.hasSpouse ? 6800 : 0,
     income_child_allowance: details.childrenCount > 0 ? 1200 : 0,
-    income_national_insurance: 0,
     exp_rent: 5200,
-    exp_municipal_tax: 650,
+    exp_municipal_water: 840,
     exp_food: 2500 + details.householdSize * 175,
-    exp_phone_internet: 280,
-    exp_mobile: 180,
+    exp_telecom: 460,
     exp_gas: 110,
     exp_house_committee: 160,
-    exp_water: 190,
     exp_electricity: 620,
     exp_clothing: 450,
-    exp_car_maintenance: 350,
     exp_education_culture: 540,
-    exp_travel_fuel: 900,
     exp_trustee_payment: 800,
     exp_work_transport: 240,
     exp_childcare_under_3: details.childUnder3BothWorking ? 2400 : 0,
@@ -92,7 +89,8 @@ export async function mockCompile(
     });
   });
   const grants = cells["income_one_time_grants"];
-  if (grants) grants[ONE_TIME_KEY] = 1800;
+  const firstMonth = months[0];
+  if (grants && firstMonth) grants[firstMonth] = 1800;
 
   const missingMonths = { bank: [] as string[], creditCard: [] as string[] };
   months.forEach((month) => {

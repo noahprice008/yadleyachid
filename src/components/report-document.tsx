@@ -1,23 +1,23 @@
 import { forwardRef } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, AlertTriangle } from "lucide-react";
 import {
-  EXPENSE_LINES,
+  getDiscrepancies,
+  getGroupedRows,
   getHebrewMonth,
+  getMonthSectionTotal,
   getMonthlyBalance,
-  getPeriodMonths,
+  getAllMonths,
   getReportPeriodLabel,
   getRowTotal,
-  getSectionTotal,
-  INCOME_LINES,
   normalizeAmount,
-  ONE_TIME_KEY,
-  type ReportLine,
 } from "@/lib/report";
+import { IS_MOCK } from "@/lib/api";
 import { useReport } from "@/lib/report-context";
 import { BRAND } from "@/config/brand";
 import { cn } from "@/lib/utils";
+import type { ReportSection } from "@/lib/types";
 
-const DECLARATION =
+export const DECLARATION =
   'הצהרת היחיד/ה: אני מצהיר/ה בזאת כי כל הפרטים הרשומים לעיל הם נכונים, ידוע לי כי אני מחויב למסור מידע מלא ומהימן וכי מסירת מידע חלקי או כוזב עלולה להוות עבירה פלילית בהתאם להוראות סעיף 346 לחוק חדלות פירעון ושיקום כלכלי התשע"ח-2018.';
 
 function format(value: number): string {
@@ -26,166 +26,258 @@ function format(value: number): string {
   );
 }
 
-export const ReportDocument = forwardRef<HTMLDivElement, { editable?: boolean }>(
-  function ReportDocument({ editable = false }, ref) {
-    const { details, cells, flags, customLines, manualCells, updateCell, updateCustomLabel } =
-      useReport();
-    const months = getPeriodMonths(details.startMonth, details.periodMonths);
+/**
+ * The report sheet. The non-editable version is what gets exported to PDF, so it is sized to fit
+ * one A4 page (794 x 1123 px at 96 dpi) for 2- and 6-month reports.
+ */
+export const ReportDocument = forwardRef<HTMLDivElement, { editable?: boolean; months?: string[] }>(
+  function ReportDocument({ editable = false, months: monthsProp }, ref) {
+    const {
+      details,
+      cells,
+      flags,
+      customLines,
+      manualCells,
+      signature,
+      signedAt,
+      updateCell,
+      updateCustomLabel,
+    } = useReport();
+    const months = monthsProp ?? getAllMonths(details);
+    const discrepancies = getDiscrepancies(cells, customLines, months);
 
-    const renderRows = (lines: ReportLine[], section: "income" | "expense") => {
-      const custom = customLines
-        .filter((line) => line.section === section)
-        .map((line) => ({ key: line.id, label: line.label, section }));
-      return [...lines, ...custom].map((line) => {
-        const customLine = customLines.find((item) => item.id === line.key);
-        const disabled =
-          (!details.hasSpouse && line.key === "income_salary_spouse") ||
-          (!details.childUnder3BothWorking && line.key === "exp_childcare_under_3");
-        const label =
-          line.key === "exp_food"
-            ? `${line.label}, למספר נפשות ${details.householdSize}`
-            : line.label;
-        return (
-          <tr key={line.key} className="border-b border-border">
-            <th
-              scope="row"
-              className="min-w-52 border-e border-border bg-muted/45 px-3 py-2 text-start text-xs font-medium leading-5"
-            >
-              {editable && customLine ? (
-                <input
-                  aria-label="שם השורה"
-                  className="w-full rounded border border-input bg-paper p-2"
-                  value={customLine.label}
-                  onChange={(event) => updateCustomLabel(customLine.id, event.target.value)}
-                />
-              ) : (
-                label
-              )}
-            </th>
-            {[...months, ONE_TIME_KEY].map((month) => {
-              const cellId = `${line.key}:${month}`;
-              const flag = flags.find((item) => item.lineKey === line.key && item.month === month);
-              const manual = manualCells.includes(cellId);
-              const value = cells[line.key]?.[month] ?? 0;
-              return (
-                <td
-                  key={month}
-                  className={cn(
-                    "relative border-e border-border p-1 text-center",
-                    manual ? "report-cell-manual" : flag ? "report-cell-low" : "",
-                  )}
-                >
-                  {flag && (
-                    <span
-                      className="absolute end-1 top-1 cursor-help text-warning-foreground"
-                      title={flag.reason}
-                      aria-label={flag.reason}
-                    >
-                      <AlertCircle className="size-3.5" />
-                    </span>
-                  )}
-                  {editable ? (
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      dir="ltr"
-                      disabled={disabled}
-                      aria-label={`${label} ${month}`}
-                      className="report-input disabled:cursor-not-allowed disabled:opacity-50"
-                      value={value}
-                      onChange={(event) => updateCell(line.key, month, event.target.value)}
-                    />
-                  ) : (
-                    <span className="block px-2 py-2 text-xs tabular-nums" dir="ltr">
-                      {format(value)}
-                    </span>
-                  )}
-                </td>
-              );
-            })}
-            <td
-              className="bg-muted/35 px-2 py-2 text-center text-xs font-bold tabular-nums"
-              dir="ltr"
-            >
-              {format(getRowTotal(cells, line.key, months))}
-            </td>
-          </tr>
-        );
-      });
-    };
-
-    const renderTable = (title: string, lines: ReportLine[], section: "income" | "expense") => (
-      <section className="mt-5 avoid-break">
-        <h3 className="bg-primary px-4 py-2.5 font-heading text-lg font-bold text-primary-foreground">
-          {title}
-        </h3>
-        <table className="w-full border-collapse border border-border text-xs" dir="rtl">
-          <thead>
-            <tr className="bg-secondary text-secondary-foreground">
-              <th scope="col" className="border-e border-border px-3 py-2 text-start">
-                {section === "income" ? "סוג ההכנסה" : "סוג ההוצאה"}
-              </th>
+    const renderTable = (title: string, section: ReportSection) => {
+      const groups = getGroupedRows(section, customLines, details.householdSize);
+      return (
+        <section className="avoid-break mt-2.5">
+          <h3 className="bg-primary px-3 py-1 font-heading text-sm font-bold text-primary-foreground">
+            {title}
+          </h3>
+          <table className="w-full table-fixed border-collapse border border-border text-[10px]">
+            <colgroup>
+              <col style={{ width: "11%" }} />
+              <col style={{ width: "30%" }} />
               {months.map((month) => (
-                <th
-                  scope="col"
-                  key={month}
-                  className="border-e border-border px-2 py-2 text-center"
-                >
-                  {getHebrewMonth(month)}
-                  <span className="block text-[10px]">{month.split("-")[0]}</span>
-                </th>
+                <col key={month} />
               ))}
-              <th scope="col" className="border-e border-border px-2 py-2 text-center">
-                חד פעמי
-              </th>
-              <th scope="col" className="px-2 py-2 text-center">
-                סה״כ שורה
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {renderRows(lines, section)}
-            <tr className="bg-secondary font-bold text-primary">
-              <th scope="row" className="border-e border-border px-3 py-3 text-start">
-                {section === "income" ? "סה״כ הכנסות" : "סה״כ הוצאות"}
-              </th>
-              {[...months, ONE_TIME_KEY].map((month) => {
-                const keys = [
-                  ...lines.map((line) => line.key),
-                  ...customLines.filter((line) => line.section === section).map((line) => line.id),
-                ];
-                const total = keys.reduce(
-                  (sum, key) => sum + normalizeAmount(cells[key]?.[month]),
-                  0,
-                );
-                return (
+              <col style={{ width: "10%" }} />
+            </colgroup>
+            <thead>
+              <tr className="bg-secondary text-secondary-foreground">
+                <th scope="col" className="border-e border-border px-1 py-0.5 text-start">
+                  קטגוריה
+                </th>
+                <th scope="col" className="border-e border-border px-1 py-0.5 text-start">
+                  {section === "income" ? "סוג ההכנסה" : "סוג ההוצאה"}
+                </th>
+                {months.map((month) => (
+                  <th
+                    scope="col"
+                    key={month}
+                    className="border-e border-border px-1 py-0.5 text-center"
+                  >
+                    {getHebrewMonth(month)} {month.split("-")[0]}
+                  </th>
+                ))}
+                <th scope="col" className="px-1 py-0.5 text-center">
+                  סה״כ
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {groups
+                .filter((group) => group.rows.length > 0)
+                .flatMap((group) =>
+                  group.rows.map((row, rowIndex) => {
+                    const customLine = customLines.find((item) => item.id === row.key);
+                    const disabled =
+                      (!details.hasSpouse && row.key === "income_salary_spouse") ||
+                      (!details.childUnder3BothWorking && row.key === "exp_childcare_under_3");
+                    return (
+                      <tr key={row.key} className="border-b border-border">
+                        {rowIndex === 0 && (
+                          <th
+                            scope="rowgroup"
+                            rowSpan={group.rows.length}
+                            className="border-e border-border bg-secondary/70 px-1 text-start align-middle text-[10px] font-bold text-primary"
+                          >
+                            {group.label}
+                          </th>
+                        )}
+                        <th
+                          scope="row"
+                          className="border-e border-border bg-muted/40 px-1 py-px text-start font-medium leading-4"
+                        >
+                          {editable && customLine ? (
+                            <input
+                              aria-label="שם השורה"
+                              className="w-full rounded border border-input bg-paper p-1"
+                              value={customLine.label}
+                              onChange={(event) =>
+                                updateCustomLabel(customLine.id, event.target.value)
+                              }
+                            />
+                          ) : (
+                            row.label
+                          )}
+                        </th>
+                        {months.map((month) => {
+                          const cellId = `${row.key}:${month}`;
+                          const flag = flags.find(
+                            (item) => item.lineKey === row.key && item.month === month,
+                          );
+                          const manual = manualCells.includes(cellId);
+                          const value = cells[row.key]?.[month] ?? 0;
+                          return (
+                            <td
+                              key={month}
+                              className={cn(
+                                "relative border-e border-border p-0 text-center",
+                                editable && manual
+                                  ? "report-cell-manual"
+                                  : editable && flag
+                                    ? "report-cell-low"
+                                    : "",
+                              )}
+                            >
+                              {editable && flag && (
+                                <span
+                                  className="absolute end-0.5 top-0.5 cursor-help text-warning-foreground"
+                                  title={flag.reason}
+                                  aria-label={flag.reason}
+                                >
+                                  <AlertCircle className="size-3" />
+                                </span>
+                              )}
+                              {editable ? (
+                                <input
+                                  type="number"
+                                  inputMode="decimal"
+                                  dir="ltr"
+                                  disabled={disabled}
+                                  aria-label={`${row.label} ${month}`}
+                                  className="report-input disabled:cursor-not-allowed disabled:opacity-50"
+                                  value={value}
+                                  onChange={(event) =>
+                                    updateCell(row.key, month, event.target.value)
+                                  }
+                                />
+                              ) : (
+                                <span className="block px-1 py-px tabular-nums" dir="ltr">
+                                  {format(value)}
+                                </span>
+                              )}
+                            </td>
+                          );
+                        })}
+                        <td
+                          className="bg-muted/35 px-1 py-px text-center font-bold tabular-nums"
+                          dir="ltr"
+                        >
+                          {format(getRowTotal(cells, row.key, months))}
+                        </td>
+                      </tr>
+                    );
+                  }),
+                )}
+              <tr className="bg-secondary font-bold text-primary">
+                <th
+                  scope="row"
+                  colSpan={2}
+                  className="border-e border-border px-2 py-0.5 text-start"
+                >
+                  {section === "income" ? "סה״כ הכנסות" : "סה״כ הוצאות"}
+                </th>
+                {months.map((month) => (
                   <td
                     key={month}
-                    className="border-e border-border px-2 py-3 text-center tabular-nums"
+                    className="border-e border-border px-1 py-0.5 text-center tabular-nums"
                     dir="ltr"
                   >
-                    {format(total)}
+                    {format(getMonthSectionTotal(cells, customLines, section, month))}
                   </td>
-                );
-              })}
-              <td className="px-2 py-3 text-center tabular-nums" dir="ltr">
-                {format(getSectionTotal(cells, lines, customLines, section, months))}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-    );
+                ))}
+                <td className="px-1 py-0.5 text-center tabular-nums" dir="ltr">
+                  {format(
+                    months.reduce(
+                      (sum, month) =>
+                        sum + getMonthSectionTotal(cells, customLines, section, month),
+                      0,
+                    ),
+                  )}
+                </td>
+              </tr>
+              {section === "expense" && (
+                <tr className="bg-muted/60 font-bold">
+                  <th
+                    scope="row"
+                    colSpan={2}
+                    className="border-e border-border px-2 py-0.5 text-start"
+                  >
+                    הפרש חודשי (הכנסות פחות הוצאות)
+                  </th>
+                  {months.map((month) => {
+                    const flagged = discrepancies.some((item) => item.month === month);
+                    return (
+                      <td
+                        key={month}
+                        className={cn(
+                          "border-e border-border px-1 py-0.5 text-center tabular-nums",
+                          editable && flagged && "bg-warning text-warning-foreground",
+                        )}
+                        dir="ltr"
+                      >
+                        {editable && flagged && (
+                          <AlertTriangle
+                            className="me-1 inline size-3 align-text-bottom"
+                            aria-label="פער חריג"
+                          />
+                        )}
+                        {format(getMonthlyBalance(cells, customLines, month))}
+                      </td>
+                    );
+                  })}
+                  <td className="px-1 py-0.5 text-center tabular-nums" dir="ltr">
+                    {format(
+                      months.reduce(
+                        (sum, month) => sum + getMonthlyBalance(cells, customLines, month),
+                        0,
+                      ),
+                    )}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </section>
+      );
+    };
 
     return (
-      <div ref={ref} className="report-paper mx-auto w-[794px] max-w-none p-8" dir="rtl" lang="he">
-        <header className="border-b-2 border-primary pb-5 text-center">
-          <p className="text-xs tracking-wide text-muted-foreground">{BRAND.nameHe}</p>
-          <h2 className="mt-2 font-heading text-2xl font-bold text-primary">
+      <div
+        ref={ref}
+        data-report-sheet=""
+        className="report-paper relative mx-auto w-[794px] max-w-none overflow-hidden p-6"
+        dir="rtl"
+        lang="he"
+      >
+        {IS_MOCK && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+          >
+            <span className="-rotate-[28deg] select-none text-7xl font-black text-destructive/15">
+              נתוני הדגמה
+            </span>
+          </div>
+        )}
+        <header className="border-b-2 border-primary pb-2 text-center">
+          <p className="text-[10px] tracking-wide text-muted-foreground">{BRAND.nameHe}</p>
+          <h2 className="mt-1 font-heading text-lg font-bold text-primary">
             דו״ח על הכנסות והוצאות לחודשים {getReportPeriodLabel(months)}
           </h2>
         </header>
-        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-2 rounded-lg bg-secondary/60 p-4 text-xs leading-5">
+        <dl className="mt-2.5 grid grid-cols-2 gap-x-6 gap-y-1 rounded-md bg-secondary/60 px-3 py-2 text-[11px] leading-4">
           <div>
             <dt className="inline font-bold">בעניין היחיד: </dt>
             <dd className="inline">{details.fullName || "—"}</dd>
@@ -209,54 +301,25 @@ export const ReportDocument = forwardRef<HTMLDivElement, { editable?: boolean }>
             </dd>
           </div>
         </dl>
-        {renderTable("טבלה 1: הכנסות התא המשפחתי", INCOME_LINES, "income")}
-        {renderTable("טבלה 2: הוצאות התא המשפחתי", EXPENSE_LINES, "expense")}
-        <section className="mt-5 avoid-break">
-          <h3 className="bg-secondary px-4 py-2 font-heading text-base font-bold text-primary">
-            שורת עזר: יתרה חודשית (הכנסות פחות הוצאות)
-          </h3>
-          <table className="w-full border-collapse border border-border text-xs">
-            <tbody>
-              <tr>
-                <th
-                  scope="row"
-                  className="min-w-52 border-e border-border bg-muted/45 px-3 py-2 text-start font-medium"
-                >
-                  יתרה חודשית
-                </th>
-                {months.map((month) => (
-                  <td
-                    key={month}
-                    className="border-e border-border px-2 py-2 text-center font-bold tabular-nums"
-                    dir="ltr"
-                  >
-                    {format(getMonthlyBalance(cells, customLines, month))}
-                  </td>
-                ))}
-                <td className="border-e border-border px-2 py-2 text-center text-muted-foreground">
-                  —
-                </td>
-                <td className="px-2 py-2 text-center font-bold tabular-nums" dir="ltr">
-                  {format(
-                    getSectionTotal(cells, INCOME_LINES, customLines, "income", months) -
-                      getSectionTotal(cells, EXPENSE_LINES, customLines, "expense", months),
-                  )}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
-        <footer className="mt-7 border-t-2 border-primary pt-5 text-xs leading-6">
+        {renderTable("הכנסות התא המשפחתי", "income")}
+        {renderTable("הוצאות התא המשפחתי", "expense")}
+        <footer className="mt-3 border-t-2 border-primary pt-2 text-[10px] leading-4">
           <p>
             <strong>כתובת עדכנית של היחיד/ה:</strong> {details.address || "—"}
-          </p>
-          <p className="mt-1">
+            <span className="mx-4" />
             <strong>מספר טלפון:</strong> <span dir="ltr">{details.phone || "—"}</span>
           </p>
-          <p className="mt-5 leading-6">{DECLARATION}</p>
-          <div className="mt-6 flex justify-between gap-8">
-            <p>תאריך __________</p>
-            <p>חתימת היחיד/ה __________</p>
+          <p className="mt-1.5">{DECLARATION}</p>
+          <div className="mt-2 flex items-end justify-between gap-8">
+            <p>תאריך {signedAt || "__________"}</p>
+            <div className="flex items-end gap-2">
+              <span>חתימת היחיד/ה</span>
+              {signature ? (
+                <img src={signature} alt="חתימה" className="h-11 w-auto" />
+              ) : (
+                <span>__________________</span>
+              )}
+            </div>
           </div>
         </footer>
       </div>

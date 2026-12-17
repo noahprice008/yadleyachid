@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
   Download,
@@ -9,11 +9,15 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { ReportDocument } from "@/components/report-document";
+import { ReminderBox } from "@/components/reminder-box";
+import { SignaturePad } from "@/components/signature-pad";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { IS_MOCK } from "@/lib/api";
 import { deliverFile } from "@/lib/download";
 import { useI18n } from "@/lib/i18n";
+import { getReportPeriods } from "@/lib/report";
 import { useReport } from "@/lib/report-context";
 
 type DownloadKind = "pdf" | "word" | "packet";
@@ -26,12 +30,17 @@ export function DownloadStep() {
     cells,
     customLines,
     files,
+    signature,
+    signedAt,
+    setSignature,
     downloadConfirmed,
     setDownloadConfirmed,
     setCurrentStep,
     resetAll,
   } = useReport();
-  const paperRef = useRef<HTMLDivElement>(null);
+  const sheetsRef = useRef<HTMLDivElement>(null);
+  const periods = useMemo(() => getReportPeriods(details), [details]);
+  const multi = periods.length > 1;
   const [blobs, setBlobs] = useState<BlobState>({ pdf: null, word: null, packet: null });
   const [preparing, setPreparing] = useState(true);
   const [error, setError] = useState("");
@@ -42,18 +51,53 @@ export function DownloadStep() {
       setPreparing(true);
       setError("");
       try {
-        const [{ generatePdfReport }, { generateWordReport }, { generateSupportingPacket }] =
-          await Promise.all([
-            import("@/lib/export-pdf"),
-            import("@/lib/export-word"),
-            import("@/lib/export-packet"),
-          ]);
-        if (!paperRef.current) throw new Error("Report preview is unavailable");
-        const [pdf, word, packet] = await Promise.all([
-          generatePdfReport(paperRef.current),
-          generateWordReport({ details, cells, customLines }),
-          generateSupportingPacket(files, details.periodMonths),
+        const [
+          { generatePdfReport },
+          { generateWordReport },
+          { generateSupportingPacket },
+          bundle,
+        ] = await Promise.all([
+          import("@/lib/export-pdf"),
+          import("@/lib/export-word"),
+          import("@/lib/export-packet"),
+          import("@/lib/export-bundle"),
         ]);
+        const sheets = Array.from(
+          sheetsRef.current?.querySelectorAll<HTMLDivElement>("[data-report-sheet]") ?? [],
+        );
+        if (sheets.length !== periods.length) throw new Error("Report preview is unavailable");
+        const pdfs: Blob[] = [];
+        for (const sheet of sheets) pdfs.push(await generatePdfReport(sheet));
+        const words = await Promise.all(
+          periods.map((months) =>
+            generateWordReport({
+              details,
+              cells,
+              customLines,
+              signature,
+              signedAt,
+              demo: IS_MOCK,
+              months,
+            }),
+          ),
+        );
+        const packets = await Promise.all(
+          periods.map((months) =>
+            generateSupportingPacket(files, details.periodMonths, multi ? months : undefined),
+          ),
+        );
+        const name = (index: number, ext: string) => `report-${index + 1}.${ext}`;
+        const pdf = multi
+          ? await bundle.zipFiles(pdfs.map((blob, i) => ({ name: name(i, "pdf"), blob })))
+          : pdfs[0]!;
+        const word = multi
+          ? await bundle.zipFiles(words.map((blob, i) => ({ name: name(i, "docx"), blob })))
+          : words[0]!;
+        const packet = multi
+          ? await bundle.zipFiles(
+              packets.map((blob, i) => ({ name: `supporting-documents-${i + 1}.pdf`, blob })),
+            )
+          : packets[0]!;
         if (!cancelled) setBlobs({ pdf, word, packet });
       } catch {
         if (!cancelled) setError(t("exportError"));
@@ -65,13 +109,14 @@ export function DownloadStep() {
     return () => {
       cancelled = true;
     };
-  }, [cells, customLines, details, files, t]);
+  }, [cells, customLines, details, files, multi, periods, signature, signedAt, t]);
 
   const save = (kind: DownloadKind) => {
     const blob = blobs[kind];
     if (!blob) return;
-    const filename =
-      kind === "pdf"
+    const filename = multi
+      ? `yad-layachid-${kind === "pdf" ? "reports-pdf" : kind === "word" ? "reports-word" : "supporting-documents"}.zip`
+      : kind === "pdf"
         ? "yad-layachid-report.pdf"
         : kind === "word"
           ? "yad-layachid-report.docx"
@@ -103,10 +148,18 @@ export function DownloadStep() {
         </p>
       </div>
       <div className="mt-7 rounded-xl bg-secondary p-4 text-center text-sm text-secondary-foreground">
-        {t(details.periodMonths === 2 ? "packetRule2" : "packetRule6")}
+        {t(multi ? "packetRuleYear" : details.periodMonths === 2 ? "packetRule2" : "packetRule6")}
       </div>
       {/* A future payment step belongs here, before download, and stays hidden while payment mode is free. */}
       <div className="mt-7 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+        <section className="mb-6 border-b border-border pb-6">
+          <h3 className="flex items-center gap-2 font-heading text-xl font-bold text-primary">
+            <FileSignature className="size-5" aria-hidden="true" />
+            {t("signatureTitle")}
+          </h3>
+          <p className="mt-2 mb-4 text-sm leading-6 text-muted-foreground">{t("signatureText")}</p>
+          <SignaturePad value={signature} onChange={setSignature} />
+        </section>
         <div className="flex items-start gap-3">
           <Checkbox
             id="downloadConfirmed"
@@ -144,6 +197,7 @@ export function DownloadStep() {
         <p className="mt-4 text-center text-sm text-muted-foreground" aria-live="polite">
           {preparing ? t("preparing") : error || t("ready")}
         </p>
+        <ReminderBox />
         <div className="mt-6 flex items-start gap-3 border-t border-border pt-5 text-sm leading-6 text-muted-foreground">
           <FileSignature className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
           <p>{t("signatureReminder")}</p>
@@ -152,7 +206,11 @@ export function DownloadStep() {
       <details open className="mt-7 rounded-xl border border-border bg-desk p-4">
         <summary className="cursor-pointer font-medium text-primary">{t("review")}</summary>
         <div className="mt-4 max-h-[480px] overflow-auto">
-          <ReportDocument ref={paperRef} />
+          <div ref={sheetsRef} className="space-y-6">
+            {periods.map((months) => (
+              <ReportDocument key={months[0]} months={months} />
+            ))}
+          </div>
         </div>
       </details>
       <div className="mt-6 flex flex-wrap justify-between gap-3">

@@ -14,17 +14,22 @@ export async function generatePdfReport(element: HTMLDivElement): Promise<Blob> 
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
   const margin = 18;
-  const imageWidth = pageWidth - margin * 2;
-  const imageHeight = (canvas.height * imageWidth) / canvas.width;
-  let remaining = imageHeight;
-  let position = margin;
-  pdf.addImage(image, "JPEG", margin, position, imageWidth, imageHeight, undefined, "FAST");
-  remaining -= pageHeight - margin * 2;
-  while (remaining > 0) {
-    position = remaining - imageHeight + margin;
-    pdf.addPage();
-    pdf.addImage(image, "JPEG", margin, position, imageWidth, imageHeight, undefined, "FAST");
-    remaining -= pageHeight - margin * 2;
-  }
+  // Always one A4 page: scale the whole sheet to fit inside the margins, keeping its proportions.
+  const scale = Math.min(
+    (pageWidth - margin * 2) / canvas.width,
+    (pageHeight - margin * 2) / canvas.height,
+  );
+  const imageWidth = canvas.width * scale;
+  const imageHeight = canvas.height * scale;
+  pdf.addImage(
+    image,
+    "JPEG",
+    (pageWidth - imageWidth) / 2,
+    margin,
+    imageWidth,
+    imageHeight,
+    undefined,
+    "FAST",
+  );
   return pdf.output("blob");
 }

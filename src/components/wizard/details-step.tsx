@@ -1,41 +1,14 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FieldError, FormField } from "@/components/wizard/form-bits";
 import { useI18n } from "@/lib/i18n";
 import { useReport } from "@/lib/report-context";
 import { validateDetails } from "@/lib/report";
 import type { ReportDetails, ReportLength } from "@/lib/types";
-
-function FieldError({ id, message }: { id: string; message: string | undefined }) {
-  return message ? (
-    <p id={id} role="alert" className="mt-1.5 text-sm text-destructive">
-      {message}
-    </p>
-  ) : null;
-}
-
-function FormField({
-  label,
-  htmlFor,
-  error,
-  children,
-}: {
-  label: string;
-  htmlFor: string;
-  error: string | undefined;
-  children: ReactNode;
-}) {
-  return (
-    <div>
-      <Label htmlFor={htmlFor}>{label}</Label>
-      <div className="mt-2">{children}</div>
-      <FieldError id={`${htmlFor}-error`} message={error} />
-    </div>
-  );
-}
 
 export function DetailsStep() {
   const { t } = useI18n();
@@ -60,26 +33,6 @@ export function DetailsStep() {
         <h2 className="font-heading text-3xl font-bold text-primary">{t("detailsIntro")}</h2>
         <p className="mt-2 text-muted-foreground">{t("detailsIntroText")}</p>
         <div className="mt-8 grid gap-6 sm:grid-cols-2">
-          <FormField label={t("fullName")} htmlFor="fullName" error={errors.fullName}>
-            <Input
-              id="fullName"
-              autoComplete="name"
-              value={details.fullName}
-              onChange={(event) => updateDetails("fullName", event.target.value)}
-              {...errorProps("fullName")}
-            />
-          </FormField>
-          <FormField label={t("idNumber")} htmlFor="idNumber" error={errors.idNumber}>
-            <Input
-              id="idNumber"
-              inputMode="numeric"
-              maxLength={9}
-              dir="ltr"
-              value={details.idNumber}
-              onChange={(event) => updateDetails("idNumber", event.target.value.replace(/\D/g, ""))}
-              {...errorProps("idNumber")}
-            />
-          </FormField>
           <FormField
             label={t("trusteeFile")}
             htmlFor="trusteeFileNumber"
@@ -120,6 +73,7 @@ export function DetailsStep() {
                   name="periodMonths"
                   value={length}
                   checked={details.periodMonths === length}
+                  disabled={details.splitYear && length === 6}
                   onChange={() => updateDetails("periodMonths", length)}
                   className="size-5 accent-primary"
                 />
@@ -128,8 +82,36 @@ export function DetailsStep() {
             ))}
           </div>
         </fieldset>
+        <div className="mt-3 text-sm">
+          <div className="flex items-start gap-2">
+            <Checkbox
+              id="splitYear"
+              checked={details.splitYear}
+              onCheckedChange={(checked) => {
+                const on = checked === true;
+                updateDetails("splitYear", on);
+                if (on) updateDetails("periodMonths", 2);
+              }}
+            />
+            <Label
+              htmlFor="splitYear"
+              className="cursor-pointer text-sm leading-6 text-muted-foreground"
+            >
+              {t("splitYearLabel")}
+            </Label>
+          </div>
+          {details.splitYear && (
+            <p className="mt-2 rounded-lg bg-secondary p-3 leading-6 text-secondary-foreground">
+              {t("splitYearNote")}
+            </p>
+          )}
+        </div>
         <div className="mt-6 max-w-sm">
-          <FormField label={t("startMonth")} htmlFor="startMonth" error={errors.startMonth}>
+          <FormField
+            label={t(details.splitYear ? "startMonthYear" : "startMonth")}
+            htmlFor="startMonth"
+            error={errors.startMonth}
+          >
             <Input
               id="startMonth"
               type="month"
@@ -161,53 +143,12 @@ export function DetailsStep() {
                 {...errorProps("householdSize")}
               />
             </FormField>
-            <FormField label={t("childrenCount")} htmlFor="childrenCount" error={undefined}>
-              <Input
-                id="childrenCount"
-                type="number"
-                min={0}
-                max={30}
-                value={details.childrenCount}
-                onChange={(event) => updateDetails("childrenCount", Number(event.target.value))}
-              />
-            </FormField>
-            <BinaryChoice
-              label={t("hasSpouse")}
-              name="hasSpouse"
-              value={details.hasSpouse}
-              onChange={(value) => updateDetails("hasSpouse", value)}
-            />
-            <BinaryChoice
-              label={t("under3")}
-              name="childUnder3"
-              value={details.childUnder3BothWorking}
-              onChange={(value) => updateDetails("childUnder3BothWorking", value)}
-            />
           </div>
         </fieldset>
 
-        <div className="mt-8 grid gap-6 sm:grid-cols-[1.4fr_0.6fr]">
-          <FormField label={t("address")} htmlFor="address" error={errors.address}>
-            <Input
-              id="address"
-              autoComplete="street-address"
-              value={details.address}
-              onChange={(event) => updateDetails("address", event.target.value)}
-              {...errorProps("address")}
-            />
-          </FormField>
-          <FormField label={t("phone")} htmlFor="phone" error={errors.phone}>
-            <Input
-              id="phone"
-              type="tel"
-              autoComplete="tel"
-              dir="ltr"
-              value={details.phone}
-              onChange={(event) => updateDetails("phone", event.target.value)}
-              {...errorProps("phone")}
-            />
-          </FormField>
-        </div>
+        <p className="mt-8 rounded-xl bg-secondary p-4 text-sm leading-6 text-secondary-foreground">
+          {t("autoReadNote")}
+        </p>
 
         <div className="mt-8 rounded-xl bg-secondary p-5">
           <div className="flex items-start gap-3">
@@ -241,41 +182,5 @@ export function DetailsStep() {
         </Button>
       </div>
     </form>
-  );
-}
-
-function BinaryChoice({
-  label,
-  name,
-  value,
-  onChange,
-}: {
-  label: string;
-  name: string;
-  value: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  const { t } = useI18n();
-  return (
-    <fieldset>
-      <legend className="text-sm font-medium">{label}</legend>
-      <div className="mt-2 flex gap-2">
-        {[true, false].map((option) => (
-          <label
-            key={String(option)}
-            className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 ${value === option ? "border-primary bg-secondary text-primary" : "bg-background"}`}
-          >
-            <input
-              className="size-4 accent-primary"
-              type="radio"
-              name={name}
-              checked={value === option}
-              onChange={() => onChange(option)}
-            />
-            {t(option ? "yes" : "no")}
-          </label>
-        ))}
-      </div>
-    </fieldset>
   );
 }

@@ -27,9 +27,15 @@ async function webpToPng(file: File): Promise<Uint8Array> {
 export async function generateSupportingPacket(
   documents: UploadedDocument[],
   periodMonths: ReportLength,
+  /** Year-split mode: only documents covering these months (or with no detected period). */
+  months?: string[],
 ): Promise<Blob> {
-  const included = documents.filter((document) =>
-    shouldIncludeSupportingDocument(document.docType, periodMonths, document.status),
+  const included = documents.filter(
+    (document) =>
+      shouldIncludeSupportingDocument(document.docType, periodMonths, document.status) &&
+      (!months ||
+        document.periodCovered.length === 0 ||
+        document.periodCovered.some((month) => months.includes(month))),
   );
   const output = await PDFDocument.create();
   const font = await output.embedFont(StandardFonts.Helvetica);

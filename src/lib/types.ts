@@ -23,6 +23,8 @@ export interface ReportDetails {
   trusteeFileNumber: string;
   insolvencyFileNumber: string;
   periodMonths: ReportLength;
+  /** Secondary mode: 12 consecutive months, produced as six separate 2-month reports. */
+  splitYear: boolean;
   startMonth: string;
   householdSize: number;
   hasSpouse: boolean;
@@ -52,8 +54,23 @@ export interface ExtractedItem {
   confidence: number;
 }
 
+/** Personal details the extraction found in a document. Only values actually present are returned. */
+export type ExtractedProfile = Partial<
+  Pick<
+    ReportDetails,
+    | "fullName"
+    | "idNumber"
+    | "address"
+    | "phone"
+    | "hasSpouse"
+    | "childrenCount"
+    | "childUnder3BothWorking"
+  >
+>;
+
 export interface ExtractResponse {
   ok: boolean;
+  profile?: ExtractedProfile;
   docType: DocType;
   periodCovered: string[];
   items: ExtractedItem[];

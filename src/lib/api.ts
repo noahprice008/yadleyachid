@@ -1,4 +1,5 @@
 import { mockCompile, mockExtract } from "@/lib/mock";
+import { getTotalMonths } from "@/lib/report";
 import type {
   CompileResponse,
   ExtractResponse,
@@ -7,6 +8,8 @@ import type {
 } from "@/lib/types";
 
 const USE_MOCK = import.meta.env["VITE_USE_MOCK"] !== "false";
+/** True while the app runs on built-in demo data instead of reading real documents. */
+export const IS_MOCK = USE_MOCK;
 const BASE_URL =
   (import.meta.env["VITE_N8N_BASE_URL"] as string | undefined)?.replace(/\/$/, "") ?? "";
 
@@ -25,11 +28,11 @@ export async function extractDocument(
   details: ReportDetails,
   index: number,
 ): Promise<ExtractResponse> {
-  if (USE_MOCK) return mockExtract(index, details.startMonth, details.periodMonths);
+  if (USE_MOCK) return mockExtract(index, details.startMonth, getTotalMonths(details));
   const body = new FormData();
   body.append("file", file);
   body.append("periodStart", details.startMonth);
-  body.append("periodMonths", String(details.periodMonths));
+  body.append("periodMonths", String(getTotalMonths(details)));
   const response = await fetch(`${requireBaseUrl()}/extract`, {
     method: "POST",
     body,
@@ -49,7 +52,7 @@ export async function compileReport(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       periodStart: details.startMonth,
-      periodMonths: details.periodMonths,
+      periodMonths: getTotalMonths(details),
       household: details.householdSize,
       items,
     }),
@@ -66,4 +69,22 @@ export async function reportProblem(errorCode: string, step: string): Promise<vo
     body: JSON.stringify({ errorCode, step, browser: navigator.userAgent }),
     signal: AbortSignal.timeout(10_000),
   });
+}
+
+/**
+ * Schedules a single reminder email. This is the only thing the app ever asks the service to keep:
+ * the email address and the send date, nothing from the report or documents.
+ */
+export async function scheduleReminder(email: string, months: 2 | 6): Promise<void> {
+  if (USE_MOCK) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return;
+  }
+  const response = await fetch(`${requireBaseUrl()}/reminder`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, months }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
 }
