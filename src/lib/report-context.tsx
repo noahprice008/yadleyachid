@@ -182,6 +182,10 @@ export function ReportProvider({ children }: { children: ReactNode }) {
             } catch {
               lastError =
                 "לא הצלחנו לקרוא את המסמך. אפשר להעלות אותו מחדש או להזין את הנתונים ידנית.";
+              // wait before retrying so a rate limit at the reading service can clear
+              if (attempt < MAX_EXTRACTION_RETRIES) {
+                await new Promise((resolve) => setTimeout(resolve, 15000));
+              }
             }
           }
           if (lastError) updateDocument(document.id, { status: "problem", issues: [lastError] });
