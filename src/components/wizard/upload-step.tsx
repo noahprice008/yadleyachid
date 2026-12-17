@@ -7,7 +7,6 @@ import {
   ACCEPTED_FILE_TYPES,
   MAX_FILE_MB,
   MAX_FILES,
-  MAX_FILES_PER_MONTH_RECOMMENDED,
   MAX_TOTAL_MB,
 } from "@/config/app";
 import { useI18n } from "@/lib/i18n";
@@ -173,7 +172,7 @@ export function UploadStep() {
             <span className="tabular-nums">{files.length}</span> {t("filesUploaded")}
           </h3>
           <span className="text-xs text-muted-foreground">
-            {files.length}/{MAX_FILES} · {MAX_FILES_PER_MONTH_RECOMMENDED} {t("recommended")}
+            {files.length}/{MAX_FILES} {t("recommended")}
           </span>
         </div>
         {files.length > 0 && files.length < getTotalMonths(details) * 3 && (

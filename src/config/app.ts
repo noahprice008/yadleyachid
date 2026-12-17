@@ -1,6 +1,5 @@
 export const PAYMENT_MODE = "free" as const;
 export const MAX_FILES = 100;
-export const MAX_FILES_PER_MONTH_RECOMMENDED = 30;
 export const MAX_TOTAL_MB = 1500;
 /** A month whose income and expenses differ by more than this (either way) is flagged for review. */
 export const DISCREPANCY_THRESHOLD = 2000;
