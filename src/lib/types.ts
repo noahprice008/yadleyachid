@@ -52,6 +52,11 @@ export interface ExtractedItem {
   direction: Direction;
   lineKey: string;
   confidence: number;
+  /** Set by the reading service; used by the compile step to avoid double counting. */
+  docType?: string;
+  holder?: string;
+  isCardSettlement?: boolean;
+  sourceRef?: string;
 }
 
 /** Personal details the extraction found in a document. Only values actually present are returned. */

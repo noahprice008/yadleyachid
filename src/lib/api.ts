@@ -36,7 +36,8 @@ export async function extractDocument(
   const response = await fetch(`${requireBaseUrl()}/extract`, {
     method: "POST",
     body,
-    signal: AbortSignal.timeout(30_000),
+    // Reading a long statement can take over a minute.
+    signal: AbortSignal.timeout(170_000),
   });
   return parseResponse<ExtractResponse>(response);
 }
@@ -46,7 +47,14 @@ export async function compileReport(
   extractions: ExtractionRecord[],
 ): Promise<CompileResponse> {
   if (USE_MOCK) return mockCompile(details, extractions);
-  const items = extractions.flatMap((record) => record.items);
+  const items = extractions.flatMap((record) =>
+    record.items.map((item) => ({ ...item, fileId: record.fileId })),
+  );
+  const documents = extractions.map((record) => ({
+    fileId: record.fileId,
+    docType: record.docType,
+    periodCovered: record.periodCovered,
+  }));
   const response = await fetch(`${requireBaseUrl()}/compile`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -55,6 +63,7 @@ export async function compileReport(
       periodMonths: getTotalMonths(details),
       household: details.householdSize,
       items,
+      documents,
     }),
     signal: AbortSignal.timeout(30_000),
   });
