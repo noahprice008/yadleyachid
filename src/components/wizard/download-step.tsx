@@ -11,6 +11,7 @@ import {
 import { ReportDocument } from "@/components/report-document";
 import { ReminderBox } from "@/components/reminder-box";
 import { SignaturePad } from "@/components/signature-pad";
+import { StepActions } from "@/components/wizard/step-actions";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -135,12 +136,16 @@ export function DownloadStep() {
   return (
     <div className="mx-auto max-w-5xl">
       <div className="text-center">
-        <CheckCircle2
-          className="mx-auto size-14 text-success-foreground"
-          strokeWidth={1.4}
-          aria-hidden="true"
-        />
-        <h2 className="mt-4 font-heading text-4xl font-bold text-primary">{t("downloadTitle")}</h2>
+        <span className="mx-auto grid size-20 place-items-center rounded-full bg-success">
+          <CheckCircle2
+            className="size-10 text-success-foreground"
+            strokeWidth={1.6}
+            aria-hidden="true"
+          />
+        </span>
+        <h2 className="mt-5 font-heading text-3xl font-bold text-primary sm:text-4xl">
+          {t("downloadTitle")}
+        </h2>
         <p className="mx-auto mt-3 max-w-2xl leading-7 text-muted-foreground">
           {t("downloadText")}
         </p>
@@ -149,7 +154,7 @@ export function DownloadStep() {
         {t(multi ? "packetRuleYear" : details.periodMonths === 2 ? "packetRule2" : "packetRule6")}
       </div>
       {/* A future payment step belongs here, before download, and stays hidden while payment mode is free. */}
-      <div className="mt-7 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+      <div className="wizard-card mt-7 p-6 sm:p-10">
         <section className="mb-6 border-b border-border pb-6">
           <h3 className="flex items-center gap-2 font-heading text-xl font-bold text-primary">
             <FileSignature className="size-5" aria-hidden="true" />
@@ -179,7 +184,7 @@ export function DownloadStep() {
               key={action.kind}
               type="button"
               size="lg"
-              className="h-auto min-h-16 whitespace-normal px-4 py-3"
+              className="h-auto min-h-16 rounded-xl px-4 py-3 text-base font-semibold whitespace-normal shadow-sm"
               disabled={!downloadConfirmed || preparing || !blobs[action.kind]}
               onClick={() => save(action.kind)}
             >
@@ -201,7 +206,7 @@ export function DownloadStep() {
           <p>{t("signatureReminder")}</p>
         </div>
       </div>
-      <details open className="mt-7 rounded-xl border border-border bg-desk p-4">
+      <details open className="mt-7 rounded-2xl border border-border bg-desk p-4">
         <summary className="cursor-pointer font-medium text-primary">{t("review")}</summary>
         <div className="mt-4 max-h-[480px] overflow-auto">
           <div ref={sheetsRef} className="space-y-6">
@@ -211,15 +216,17 @@ export function DownloadStep() {
           </div>
         </div>
       </details>
-      <div className="mt-6 flex flex-wrap justify-between gap-3">
-        <Button type="button" variant="outline" onClick={() => setCurrentStep(4)}>
-          {t("back")}
-        </Button>
-        <Button type="button" variant="ghost" className="text-destructive" onClick={clear}>
+      <StepActions onBack={() => setCurrentStep(4)}>
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-12 rounded-xl px-5 text-base text-destructive"
+          onClick={clear}
+        >
           <RotateCcw className="size-4" />
           {t("startNew")}
         </Button>
-      </div>
+      </StepActions>
     </div>
   );
 }

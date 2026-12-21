@@ -180,6 +180,9 @@
   --info-foreground: oklch(0.4 0.12 250);
   --success: oklch(0.93 0.055 155);
   --success-foreground: oklch(0.39 0.09 155);
+  --shadow-card:
+    0 1px 2px color-mix(in oklab, var(--primary) 6%, transparent),
+    0 14px 36px -14px color-mix(in oklab, var(--primary) 20%, transparent);
 }
 
 @layer base {
@@ -208,6 +211,12 @@
 }
 
 @layer components {
+  .wizard-card {
+    border: 1px solid var(--color-border);
+    border-radius: 1.25rem;
+    background-color: var(--color-card);
+    box-shadow: var(--shadow-card);
+  }
   .report-paper {
     background-color: var(--color-paper);
     color: var(--color-foreground);
@@ -252,6 +261,13 @@
     height: 1rem;
     border-radius: 0.25rem;
   }
+}
+
+/* Unlayered so it wins over the input's own height utility. */
+.wizard-field input {
+  height: 2.75rem;
+  border-radius: 0.625rem;
+  background-color: var(--color-card);
 }
 
 @media print {

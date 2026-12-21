@@ -21,7 +21,8 @@ function goHome(event: MouseEvent, pathname: string) {
 export function AppLayout({ children }: { children: ReactNode }) {
   const { t, language } = useI18n();
   const { pathname } = useLocation();
-  const showCta = pathname !== "/wizard" && pathname !== "/admin";
+  const inWizard = pathname === "/wizard";
+  const showCta = !inWizard && pathname !== "/admin";
   const footerLink = "text-primary underline-offset-4 hover:underline";
   return (
     <div className="min-h-dvh bg-background font-body text-foreground">
@@ -37,7 +38,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <p>{t("trustNotice")}</p>
         </div>
       </div>
-      <header className="sticky top-0 z-40 border-b border-primary-foreground/10 bg-primary/92 text-primary-foreground shadow-md backdrop-blur-md">
+      <header
+        className={`${inWizard ? "" : "sticky top-0 z-40 "}border-b border-primary-foreground/10 bg-primary/92 text-primary-foreground shadow-md backdrop-blur-md`}
+      >
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 sm:px-6">
           <Link
             to="/"

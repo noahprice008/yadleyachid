@@ -1,6 +1,7 @@
 import { AlertTriangle, CalendarX2, FileQuestion, Plus } from "lucide-react";
 import { ReportDocument } from "@/components/report-document";
 import { BinaryChoice, FormField } from "@/components/wizard/form-bits";
+import { NextButton, StepActions } from "@/components/wizard/step-actions";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -72,14 +73,14 @@ export function ReviewStep() {
 
   return (
     <div>
-      <div className="mx-auto mb-5 flex max-w-6xl items-start gap-3 rounded-xl border border-warning-foreground/25 bg-warning p-4 text-warning-foreground">
+      <div className="mx-auto mb-5 flex max-w-6xl items-start gap-3 rounded-2xl border border-warning-foreground/25 bg-warning p-4 text-warning-foreground">
         <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
         <p className="font-medium">{t("reviewWarning")}</p>
       </div>
       {discrepancies.length > 0 && (
         <div
           role="alert"
-          className="mx-auto mb-5 flex max-w-6xl items-start gap-3 rounded-xl border border-warning-foreground/30 bg-warning p-4 text-warning-foreground"
+          className="mx-auto mb-5 flex max-w-6xl items-start gap-3 rounded-2xl border border-warning-foreground/30 bg-warning p-4 text-warning-foreground"
         >
           <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
           <div>
@@ -104,10 +105,7 @@ export function ReviewStep() {
       {(outOfPeriod.length > 0 || uncategorized.length > 0) && (
         <div className="mx-auto mb-5 grid max-w-6xl gap-5 md:grid-cols-2">
           {outOfPeriod.length > 0 && (
-            <section
-              aria-labelledby="out-of-period-title"
-              className="rounded-2xl border border-warning-foreground/30 bg-card p-5 shadow-sm"
-            >
+            <section aria-labelledby="out-of-period-title" className="wizard-card p-5 sm:p-6">
               <h2
                 id="out-of-period-title"
                 className="flex items-center gap-2 font-heading text-lg font-bold text-primary"
@@ -145,10 +143,7 @@ export function ReviewStep() {
             </section>
           )}
           {uncategorized.length > 0 && (
-            <section
-              aria-labelledby="misc-title"
-              className="rounded-2xl border border-warning-foreground/30 bg-card p-5 shadow-sm"
-            >
+            <section aria-labelledby="misc-title" className="wizard-card p-5 sm:p-6">
               <h2
                 id="misc-title"
                 className="flex items-center gap-2 font-heading text-lg font-bold text-primary"
@@ -179,7 +174,7 @@ export function ReviewStep() {
           )}
         </div>
       )}
-      <section className="mx-auto mb-5 max-w-6xl rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+      <section className="wizard-card mx-auto mb-5 max-w-6xl p-5 sm:p-8">
         <h2 className="font-heading text-2xl font-bold text-primary">{t("personalTitle")}</h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("personalText")}</p>
         <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -243,7 +238,7 @@ export function ReviewStep() {
           />
         </div>
       </section>
-      <div className="mx-auto max-w-6xl rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
+      <div className="wizard-card mx-auto max-w-6xl p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap gap-4 text-xs" aria-label={t("review")}>
             <span className="flex items-center gap-2">
@@ -304,7 +299,7 @@ export function ReviewStep() {
         )}
       </div>
       <div
-        className="mt-5 overflow-x-auto rounded-2xl bg-desk p-3 shadow-inner sm:p-7"
+        className="mt-5 overflow-x-auto rounded-3xl bg-desk p-3 shadow-inner sm:p-7"
         role="region"
         aria-label={t("review")}
         tabIndex={0}
@@ -322,7 +317,7 @@ export function ReviewStep() {
           ))}
         </div>
       </div>
-      <div className="mx-auto mt-6 max-w-4xl rounded-xl border border-border bg-card p-5">
+      <div className="wizard-card mx-auto mt-6 max-w-4xl p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <Checkbox
             id="reviewConfirmed"
@@ -338,19 +333,9 @@ export function ReviewStep() {
           <p className="mt-3 text-sm text-destructive">{t("personalIncomplete")}</p>
         )}
       </div>
-      <div className="mt-6 flex justify-between">
-        <Button type="button" variant="outline" onClick={() => setCurrentStep(2)}>
-          {t("back")}
-        </Button>
-        <Button
-          type="button"
-          size="lg"
-          disabled={!reviewConfirmed}
-          onClick={() => setCurrentStep(5)}
-        >
-          {t("continue")}
-        </Button>
-      </div>
+      <StepActions onBack={() => setCurrentStep(2)}>
+        <NextButton disabled={!reviewConfirmed} onClick={() => setCurrentStep(5)} />
+      </StepActions>
     </div>
   );
 }

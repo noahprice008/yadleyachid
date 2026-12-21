@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError, FormField } from "@/components/wizard/form-bits";
+import { NextButton, StepActions } from "@/components/wizard/step-actions";
 import { useI18n } from "@/lib/i18n";
 import { useReport } from "@/lib/report-context";
 import { validateDetails } from "@/lib/report";
@@ -29,8 +29,10 @@ export function DetailsStep() {
 
   return (
     <form onSubmit={submit} noValidate className="mx-auto max-w-4xl">
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-9">
-        <h2 className="font-heading text-3xl font-bold text-primary">{t("detailsIntro")}</h2>
+      <div className="wizard-card p-6 sm:p-10">
+        <h2 className="font-heading text-2xl font-bold text-primary sm:text-3xl">
+          {t("detailsIntro")}
+        </h2>
         <p className="mt-2 text-muted-foreground">{t("detailsIntroText")}</p>
         <div className="mt-8 max-w-sm">
           <FormField label={t("intakeEmail")} htmlFor="reminderEmail" error={errors.reminderEmail}>
@@ -47,7 +49,7 @@ export function DetailsStep() {
           <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("intakeEmailHint")}</p>
         </div>
 
-        <div className="mt-8 grid gap-6 sm:grid-cols-2">
+        <div className="mt-8 grid gap-6 border-t border-border pt-8 sm:grid-cols-2">
           <FormField
             label={t("trusteeFile")}
             htmlFor="trusteeFileNumber"
@@ -75,13 +77,15 @@ export function DetailsStep() {
           </FormField>
         </div>
 
-        <fieldset className="mt-8">
-          <legend className="font-semibold text-primary">{t("reportLength")}</legend>
-          <div className="mt-3 grid grid-cols-2 gap-4">
+        <fieldset className="mt-8 border-t border-border pt-8">
+          <legend className="float-start mb-3 w-full font-semibold text-primary">
+            {t("reportLength")}
+          </legend>
+          <div className="clear-both grid grid-cols-2 gap-4">
             {([2, 6] as ReportLength[]).map((length) => (
               <label
                 key={length}
-                className={`flex min-h-20 cursor-pointer items-center justify-center gap-3 rounded-xl border-2 px-4 text-lg font-semibold transition-colors ${details.periodMonths === length ? "border-primary bg-secondary text-primary" : "border-border bg-background hover:bg-muted"}`}
+                className={`flex min-h-20 cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 px-4 text-lg font-semibold transition-all ${details.periodMonths === length ? "border-primary bg-secondary text-primary shadow-sm ring-4 ring-primary/10" : "border-border bg-card hover:border-primary/40 hover:bg-muted"}`}
               >
                 <input
                   type="radio"
@@ -138,11 +142,11 @@ export function DetailsStep() {
           </FormField>
         </div>
 
-        <fieldset className="mt-9 border-t border-border pt-7">
-          <legend className="px-0 font-heading text-2xl font-bold text-primary">
+        <fieldset className="mt-9 border-t border-border pt-8">
+          <legend className="float-start mb-4 w-full font-heading text-xl font-bold text-primary">
             {t("household")}
           </legend>
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="clear-both grid gap-6 sm:grid-cols-2">
             <FormField
               label={t("householdSize")}
               htmlFor="householdSize"
@@ -165,7 +169,7 @@ export function DetailsStep() {
           {t("autoReadNote")}
         </p>
 
-        <div className="mt-8 rounded-xl bg-secondary p-5">
+        <div className="mt-6 rounded-xl border border-primary/15 bg-secondary p-5">
           <div className="flex items-start gap-3">
             <Checkbox
               id="acknowledged"
@@ -191,11 +195,9 @@ export function DetailsStep() {
           <FieldError id="acknowledged-error" message={errors.acknowledged} />
         </div>
       </div>
-      <div className="mt-6 flex justify-end">
-        <Button type="submit" size="lg" className="min-h-12 px-8">
-          {t("continue")}
-        </Button>
-      </div>
+      <StepActions>
+        <NextButton type="submit" />
+      </StepActions>
     </form>
   );
 }

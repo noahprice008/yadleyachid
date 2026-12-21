@@ -21,6 +21,7 @@ import {
   MAX_TOTAL_MB,
 } from "@/config/app";
 import { useTouchDevice } from "@/hooks/use-touch-device";
+import { NextButton, StepActions } from "@/components/wizard/step-actions";
 import { useI18n } from "@/lib/i18n";
 import { prepareCapturedImage } from "@/lib/image";
 import { getTotalMonths } from "@/lib/report";
@@ -40,6 +41,7 @@ export function UploadStep() {
   const screenshotRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [preparing, setPreparing] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const touchDevice = useTouchDevice();
 
   const acceptFiles = (incoming: File[]) => {
@@ -106,8 +108,8 @@ export function UploadStep() {
 
   return (
     <div className="grid gap-7 lg:grid-cols-[0.85fr_1.15fr]">
-      <aside className="h-fit rounded-2xl border border-border bg-card p-6 shadow-sm lg:sticky lg:top-24">
-        <h2 className="font-heading text-3xl font-bold text-primary">{t("whatUpload")}</h2>
+      <aside className="wizard-card h-fit p-6 sm:p-7 lg:sticky lg:top-6">
+        <h2 className="font-heading text-2xl font-bold text-primary">{t("whatUpload")}</h2>
         <p className="mt-3 text-sm leading-7 text-muted-foreground">{t("whatUploadText")}</p>
         <div className="mt-5 rounded-xl border border-primary/20 bg-secondary p-4">
           <Badge className="bg-primary text-primary-foreground">{t("requiredDocs")}</Badge>
@@ -119,7 +121,9 @@ export function UploadStep() {
         <div className="mt-5 space-y-5">
           {groups.map((group) => (
             <section key={group.title} className="flex gap-3">
-              <group.icon className="mt-1 size-5 shrink-0 text-primary" aria-hidden="true" />
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary">
+                <group.icon className="size-5 text-primary" aria-hidden="true" />
+              </span>
               <div>
                 <h3 className="font-semibold text-primary">{group.title}</h3>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">{group.text}</p>
@@ -131,19 +135,25 @@ export function UploadStep() {
 
       <section>
         <div
-          className="rounded-2xl border-2 border-dashed border-primary/35 bg-secondary/40 p-7 text-center sm:p-10"
-          onDragOver={(event) => event.preventDefault()}
+          className={`rounded-3xl border-2 border-dashed p-7 text-center transition-colors sm:p-12 ${dragging ? "border-primary bg-secondary" : "border-primary/30 bg-card hover:border-primary/50"}`}
+          style={{ boxShadow: "var(--shadow-card)" }}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
           onDrop={(event) => {
             event.preventDefault();
+            setDragging(false);
             acceptFiles(Array.from(event.dataTransfer.files));
           }}
         >
-          <UploadCloud
-            className="mx-auto size-14 text-primary"
-            strokeWidth={1.3}
-            aria-hidden="true"
-          />
-          <h2 className="mt-4 font-heading text-3xl font-bold text-primary">{t("dropFiles")}</h2>
+          <span className="mx-auto grid size-20 place-items-center rounded-full bg-secondary">
+            <UploadCloud className="size-10 text-primary" strokeWidth={1.4} aria-hidden="true" />
+          </span>
+          <h2 className="mt-5 font-heading text-2xl font-bold text-primary sm:text-3xl">
+            {t("dropFiles")}
+          </h2>
           <p className="mt-2 text-muted-foreground">{t("or")}</p>
           <input
             ref={inputRef}
@@ -158,16 +168,19 @@ export function UploadStep() {
             aria-label={t("chooseFiles")}
           />
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <Button type="button" size="lg" onClick={() => inputRef.current?.click()}>
+            <Button
+              type="button"
+              className="h-12 rounded-xl px-8 text-base font-semibold shadow-sm"
+              onClick={() => inputRef.current?.click()}
+            >
               {t("chooseFiles")}
             </Button>
             {touchDevice && (
               <>
                 <Button
                   type="button"
-                  size="lg"
                   variant="outline"
-                  className="bg-card"
+                  className="h-12 rounded-xl bg-card px-5 text-base"
                   disabled={preparing}
                   onClick={() => cameraRef.current?.click()}
                 >
@@ -176,9 +189,8 @@ export function UploadStep() {
                 </Button>
                 <Button
                   type="button"
-                  size="lg"
                   variant="outline"
-                  className="bg-card"
+                  className="h-12 rounded-xl bg-card px-5 text-base"
                   disabled={preparing}
                   onClick={() => screenshotRef.current?.click()}
                 >
@@ -262,12 +274,16 @@ export function UploadStep() {
           {files.map((document) => (
             <li
               key={document.id}
-              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-sm"
+              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-xs"
             >
               {document.file.type === "application/pdf" ? (
-                <FileText className="size-7 text-primary" aria-hidden="true" />
+                <span className="grid size-11 place-items-center rounded-xl bg-secondary">
+                  <FileText className="size-5 text-primary" aria-hidden="true" />
+                </span>
               ) : (
-                <FileImage className="size-7 text-primary" aria-hidden="true" />
+                <span className="grid size-11 place-items-center rounded-xl bg-secondary">
+                  <FileImage className="size-5 text-primary" aria-hidden="true" />
+                </span>
               )}
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium" title={document.file.name}>
@@ -293,19 +309,9 @@ export function UploadStep() {
         {files.length === 0 && (
           <p className="mt-5 text-center text-sm text-muted-foreground">{t("noFiles")}</p>
         )}
-        <div className="mt-7 flex justify-between">
-          <Button type="button" variant="outline" onClick={() => setCurrentStep(1)}>
-            {t("back")}
-          </Button>
-          <Button
-            type="button"
-            size="lg"
-            disabled={!files.length}
-            onClick={() => setCurrentStep(3)}
-          >
-            {t("continue")}
-          </Button>
-        </div>
+        <StepActions onBack={() => setCurrentStep(1)}>
+          <NextButton disabled={!files.length} onClick={() => setCurrentStep(3)} />
+        </StepActions>
       </section>
     </div>
   );

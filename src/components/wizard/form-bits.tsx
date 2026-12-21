@@ -24,7 +24,7 @@ export function FormField({
   return (
     <div>
       <Label htmlFor={htmlFor}>{label}</Label>
-      <div className="mt-2">{children}</div>
+      <div className="wizard-field mt-2">{children}</div>
       <FieldError id={`${htmlFor}-error`} message={error} />
     </div>
   );

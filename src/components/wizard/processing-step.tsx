@@ -4,6 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ACCEPTED_FILE_EXTENSIONS } from "@/config/app";
+import { NextButton, StepActions } from "@/components/wizard/step-actions";
 import { useI18n } from "@/lib/i18n";
 import { useReport } from "@/lib/report-context";
 import { getHebrewMonth } from "@/lib/report";
@@ -40,31 +41,46 @@ export function ProcessingStep() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <section className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-9">
+      <section className="wizard-card p-6 sm:p-10">
         <div className="text-center">
-          <LoaderCircle
-            className={`mx-auto size-12 text-primary ${processing ? "animate-spin" : ""}`}
-            aria-hidden="true"
-          />
-          <h2 className="mt-4 font-heading text-3xl font-bold text-primary">
+          <span
+            className={`mx-auto grid size-20 place-items-center rounded-full ${processing || !hasCompiled ? "bg-secondary" : "bg-success"}`}
+          >
+            {processing || !hasCompiled ? (
+              <LoaderCircle
+                className={`size-10 text-primary ${processing ? "animate-spin" : ""}`}
+                strokeWidth={1.6}
+                aria-hidden="true"
+              />
+            ) : (
+              <CheckCircle2
+                className="size-10 text-success-foreground"
+                strokeWidth={1.6}
+                aria-hidden="true"
+              />
+            )}
+          </span>
+          <h2 className="mt-5 font-heading text-2xl font-bold text-primary sm:text-3xl">
             {t("processingTitle")}
           </h2>
           <p className="mt-2 text-muted-foreground">{t("processingText")}</p>
         </div>
         <div className="mt-8">
-          <div className="mb-2 flex justify-between text-sm">
+          <div className="mb-2 flex justify-between text-sm font-medium text-primary">
             <span>{t("overallProgress")}</span>
             <span className="tabular-nums">{progress}%</span>
           </div>
-          <Progress value={progress} aria-label={t("overallProgress")} />
+          <Progress value={progress} aria-label={t("overallProgress")} className="h-2.5" />
         </div>
         <ul className="mt-7 space-y-3" aria-live="polite">
           {files.map((document) => (
             <li
               key={document.id}
-              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border p-4"
+              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-background p-3"
             >
-              <FileText className="size-6 text-primary" aria-hidden="true" />
+              <span className="grid size-10 place-items-center rounded-xl bg-secondary">
+                <FileText className="size-5 text-primary" aria-hidden="true" />
+              </span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{document.file.name}</p>
                 {document.attempts > 1 && document.status === "reading" && (
@@ -97,7 +113,7 @@ export function ProcessingStep() {
       )}
 
       {needsAttention && (
-        <Alert className="mt-6 border-warning-foreground/30 bg-warning text-warning-foreground">
+        <Alert className="mt-6 rounded-2xl border-warning-foreground/30 bg-warning text-warning-foreground">
           <AlertCircle className="size-5" />
           <AlertTitle className="text-lg">{t("attention")}</AlertTitle>
           <AlertDescription className="text-warning-foreground">
@@ -148,35 +164,22 @@ export function ProcessingStep() {
         </Alert>
       )}
 
-      <div className="mt-6 flex flex-wrap justify-between gap-3">
+      <StepActions onBack={() => setCurrentStep(2)} backDisabled={processing}>
         <Button
           type="button"
           variant="outline"
+          className="h-12 rounded-xl px-5 text-base"
           disabled={processing}
-          onClick={() => setCurrentStep(2)}
+          onClick={() => void processDocuments()}
         >
-          {t("back")}
+          <RotateCcw className="size-4" />
+          {t("reprocess")}
         </Button>
-        <div className="flex gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={processing}
-            onClick={() => void processDocuments()}
-          >
-            <RotateCcw className="size-4" />
-            {t("reprocess")}
-          </Button>
-          <Button
-            type="button"
-            size="lg"
-            disabled={processing || !hasCompiled || needsAttention}
-            onClick={() => setCurrentStep(4)}
-          >
-            {t("continue")}
-          </Button>
-        </div>
-      </div>
+        <NextButton
+          disabled={processing || !hasCompiled || needsAttention}
+          onClick={() => setCurrentStep(4)}
+        />
+      </StepActions>
     </div>
   );
 }
