@@ -13,16 +13,24 @@ export function BrandMark({
     <span className="flex min-w-0 items-center gap-3">
       <span
         className={cn(
-          "grid size-12 shrink-0 place-items-center rounded-xl bg-card p-1.5",
+          "grid shrink-0 place-items-center rounded-xl bg-card p-1.5",
+          inverse ? "size-10 sm:size-11" : "size-12",
           inverse ? "shadow-sm" : "border border-border",
         )}
       >
-        <img src="/logo-placeholder.svg" alt="" width={256} height={256} className="size-full object-contain" />
+        <img
+          src="/logo-placeholder.svg"
+          alt=""
+          width={256}
+          height={256}
+          className="size-full object-contain"
+        />
       </span>
       <span className="min-w-0">
         <span
           className={cn(
-            "block truncate font-body text-3xl font-bold leading-none tracking-tight",
+            "block truncate font-body font-bold leading-none tracking-tight",
+            inverse ? "text-2xl sm:text-[1.7rem]" : "text-3xl",
             inverse ? "text-primary-foreground" : "text-primary",
           )}
         >
@@ -31,7 +39,8 @@ export function BrandMark({
         {!compact && (
           <span
             className={cn(
-              "mt-1 block text-xs",
+              "mt-1 text-xs",
+              inverse ? "hidden sm:block" : "block",
               inverse ? "text-primary-foreground/70" : "text-muted-foreground",
             )}
           >

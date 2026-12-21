@@ -9,7 +9,16 @@ import {
   type ReactNode,
 } from "react";
 import { compileReport, extractDocument } from "@/lib/api";
-import { getAllMonths, normalizeAmount } from "@/lib/report";
+import {
+  categorizeRecords,
+  fillFromStatements,
+  filterReceiptsByDate,
+  getAllMonths,
+  MISC_LINE_KEY,
+  normalizeAmount,
+  sumLineByMonth,
+  type OutOfPeriodItem,
+} from "@/lib/report";
 import { MAX_CONCURRENT_EXTRACTIONS, MAX_EXTRACTION_RETRIES, MAX_FILES } from "@/config/app";
 import type {
   CellFlag,
@@ -46,6 +55,8 @@ interface ReportContextValue {
   cells: Record<string, Record<string, number>>;
   flags: CellFlag[];
   missingMonths: CompileResponse["missingMonths"];
+  /** Receipts dated too far from the report period; they were left out of the report. */
+  outOfPeriod: OutOfPeriodItem[];
   customLines: CustomLine[];
   manualCells: string[];
   currentStep: number;
@@ -94,6 +105,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     bank: [],
     creditCard: [],
   });
+  const [outOfPeriod, setOutOfPeriod] = useState<OutOfPeriodItem[]>([]);
   const [customLines, setCustomLines] = useState<CustomLine[]>([]);
   const [manualCells, setManualCells] = useState<string[]>([]);
   const [currentStep, setCurrentStep] = useState(1);
@@ -198,7 +210,26 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         ),
       );
       try {
-        const compiled = await compileReport(details, records);
+        const months = getAllMonths(details);
+        const dated = filterReceiptsByDate(records, months);
+        const categorized = categorizeRecords(dated.records);
+        // The miscellaneous line is counted here, so those amounts are never sent on and counted twice.
+        const forCompile = categorized.map((record) => ({
+          ...record,
+          items: record.items.filter((item) => item.lineKey !== MISC_LINE_KEY),
+        }));
+        const compiled = await compileReport(details, forCompile);
+        const filled = fillFromStatements(
+          {
+            ...compiled.cells,
+            [MISC_LINE_KEY]: sumLineByMonth(categorized, MISC_LINE_KEY, months),
+          },
+          categorized,
+          months,
+        );
+        compiled.cells = filled.cells;
+        compiled.flags = [...compiled.flags, ...filled.estimates];
+        setOutOfPeriod(dated.outOfPeriod);
         setCells(compiled.cells);
         setDetails((current) => {
           const found = records.reduce<ExtractedProfile>(
@@ -258,7 +289,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         .flatMap((document) =>
           months.map(
             (month) =>
-              `${document.docType === "payslip" ? "income_salary_self" : "exp_other_exceptional"}:${month}`,
+              `${document.docType === "payslip" ? "income_salary_self" : MISC_LINE_KEY}:${month}`,
           ),
         ),
     ];
@@ -308,6 +339,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     setCells({});
     setFlags([]);
     setMissingMonths({ bank: [], creditCard: [] });
+    setOutOfPeriod([]);
     setCustomLines([]);
     setManualCells([]);
     setCurrentStep(1);
@@ -326,6 +358,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       cells,
       flags,
       missingMonths,
+      outOfPeriod,
       customLines,
       manualCells,
       currentStep,
@@ -357,6 +390,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       cells,
       flags,
       missingMonths,
+      outOfPeriod,
       customLines,
       manualCells,
       currentStep,

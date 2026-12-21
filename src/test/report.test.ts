@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   canContinueFromReview,
   canDownload,
+  countEmptyCells,
   createEmptyCells,
+  fillFromStatements,
+  filterReceiptsByDate,
+  getReportRevenue,
+  isDateWithinPeriod,
+  resolveLineKey,
   getDiscrepancies,
   getGroupedRows,
   getMonthlyBalance,
@@ -20,7 +26,14 @@ import {
   validatePersonalDetails,
   EXPENSE_LINES,
 } from "@/lib/report";
-import type { CustomLine, ReportDetails } from "@/lib/types";
+import { REPORT_PRICE_NIS } from "@/config/app";
+import type {
+  CustomLine,
+  DocType,
+  ExtractedItem,
+  ExtractionRecord,
+  ReportDetails,
+} from "@/lib/types";
 
 const validDetails: ReportDetails = {
   fullName: "ישראל ישראלי",
@@ -153,5 +166,92 @@ describe("report rules", () => {
     expect(periods[5]).toEqual(["2027-07", "2027-08"]);
     expect(getReportPeriods(validDetails)).toEqual([["2026-12", "2027-01"]]);
     expect(validateDetails(year)).toEqual({});
+  });
+});
+
+describe("categories, receipt dates and estimates", () => {
+  const months = ["2026-12", "2027-01"];
+  const item = (over: Partial<ExtractedItem>): ExtractedItem => ({
+    date: "2026-12-10",
+    description: "x",
+    amount: 100,
+    direction: "expense",
+    lineKey: "exp_food",
+    confidence: 0.9,
+    ...over,
+  });
+  const record = (docType: DocType, items: ExtractedItem[], fileId = "f"): ExtractionRecord => ({
+    ok: true,
+    fileId,
+    docType,
+    periodCovered: months,
+    items,
+    issues: [],
+  });
+
+  it("puts household and miscellaneous expenses under כלכלה", () => {
+    expect(resolveLineKey(item({ lineKey: "exp_household" }), "receipt")).toBe("exp_food");
+    expect(resolveLineKey(item({ lineKey: "misc" }), "credit_card")).toBe("exp_food");
+    expect(resolveLineKey(item({ lineKey: "exp_rent" }), "receipt")).toBe("exp_rent");
+  });
+
+  it("puts amounts from unreadable or uncategorized files on the miscellaneous line", () => {
+    expect(resolveLineKey(item({ lineKey: "unknown" }), "unreadable")).toBe("exp_misc");
+    expect(resolveLineKey(item({ lineKey: "" }), "other")).toBe("exp_misc");
+    expect(EXPENSE_LINES.map((line) => line.key)).toContain("exp_misc");
+  });
+
+  it("accepts receipts up to 3 days outside the period and rejects later ones", () => {
+    expect(isDateWithinPeriod("2026-11-28", months)).toBe(true);
+    expect(isDateWithinPeriod("2026-11-27", months)).toBe(false);
+    expect(isDateWithinPeriod("2027-02-03", months)).toBe(true);
+    expect(isDateWithinPeriod("04/02/2027", months)).toBe(false);
+    expect(isDateWithinPeriod("15/01/2027", months)).toBe(true);
+  });
+
+  it("leaves out-of-period receipts out but never date-checks bank statements", () => {
+    const result = filterReceiptsByDate(
+      [
+        record("receipt", [item({ date: "2026-10-01" }), item({ date: "2026-12-05" })], "r"),
+        record("bank_statement", [item({ date: "2026-10-01" })], "b"),
+      ],
+      months,
+    );
+    expect(result.records[0]?.items).toHaveLength(1);
+    expect(result.records[1]?.items).toHaveLength(1);
+    expect(result.outOfPeriod).toEqual([
+      { fileId: "r", date: "2026-10-01", description: "x", amount: 100 },
+    ]);
+  });
+
+  it("fills a month without receipts from the statements and flags it as an estimate", () => {
+    const cells = createEmptyCells(months);
+    cells["exp_food"] = { "2026-12": 2400, "2027-01": 0 };
+    const records = [
+      record("credit_card", [
+        item({ date: "2027-01-08", amount: 900 }),
+        item({ date: "2027-01-20", amount: 650 }),
+      ]),
+    ];
+    const filled = fillFromStatements(cells, records, months);
+    expect(filled.cells["exp_food"]).toEqual({ "2026-12": 2400, "2027-01": 1550 });
+    expect(filled.estimates).toEqual([
+      expect.objectContaining({ lineKey: "exp_food", month: "2027-01", kind: "estimate" }),
+    ]);
+    const averaged = fillFromStatements(cells, [], months);
+    expect(averaged.cells["exp_food"]?.["2027-01"]).toBe(2400);
+    expect(averaged.cells["exp_gas"]?.["2027-01"]).toBe(0);
+  });
+
+  it("counts fields that have no amount", () => {
+    const cells = createEmptyCells(months);
+    cells["exp_rent"] = { "2026-12": 3000, "2027-01": 0 };
+    expect(countEmptyCells(cells, ["exp_rent", "exp_gas"], months)).toBe(3);
+  });
+
+  it("charges 20 NIS for every completed report", () => {
+    expect(REPORT_PRICE_NIS).toBe(20);
+    expect(getReportRevenue(37, REPORT_PRICE_NIS)).toBe(740);
+    expect(getReportRevenue(0, REPORT_PRICE_NIS)).toBe(0);
   });
 });

@@ -31,15 +31,15 @@ function Wizard() {
         <h1 className="font-heading text-4xl font-bold text-primary">{t("wizardTitle")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("wizardSubtitle")}</p>
       </header>
-      <nav aria-label={t("wizardTitle")} className="mx-auto mt-8 max-w-4xl overflow-x-auto pb-2">
-        <ol className="flex min-w-[650px] items-center">
+      <nav aria-label={t("wizardTitle")} className="mx-auto mt-8 max-w-4xl pb-2">
+        <ol className="flex items-center">
           {labels.map((label, index) => {
             const step = index + 1;
             const complete = currentStep > step;
             const active = currentStep === step;
             return (
               <li key={label} className="flex flex-1 items-center last:flex-none">
-                <div className="flex min-w-20 flex-col items-center gap-2">
+                <div className="flex flex-col items-center gap-2 sm:min-w-20">
                   <span
                     className={cn(
                       "grid size-9 place-items-center rounded-full border-2 text-sm font-bold",
@@ -55,7 +55,8 @@ function Wizard() {
                   </span>
                   <span
                     className={cn(
-                      "text-center text-xs",
+                      "text-center text-xs whitespace-nowrap",
+                      "hidden sm:block",
                       active ? "font-bold text-primary" : "text-muted-foreground",
                     )}
                   >
@@ -65,7 +66,7 @@ function Wizard() {
                 {step < labels.length && (
                   <span
                     className={cn(
-                      "mb-6 h-0.5 flex-1",
+                      "mx-1 h-0.5 flex-1 sm:mb-6",
                       currentStep > step ? "bg-primary" : "bg-border",
                     )}
                     aria-hidden="true"
@@ -75,6 +76,12 @@ function Wizard() {
             );
           })}
         </ol>
+        <p className="mt-3 text-center text-sm font-bold text-primary sm:hidden" aria-hidden="true">
+          <span className="tabular-nums">
+            {currentStep}/{labels.length}
+          </span>{" "}
+          · {labels[currentStep - 1]}
+        </p>
       </nav>
       <div className="mt-8">
         {currentStep === 1 ? (

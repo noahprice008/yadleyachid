@@ -1,28 +1,33 @@
-import { Link } from "@tanstack/react-router";
-import { LockKeyhole, Mail } from "lucide-react";
-import type { ReactNode } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
+import { ArrowUp, LockKeyhole, Mail } from "lucide-react";
+import type { MouseEvent, ReactNode } from "react";
 import { BrandMark } from "@/components/brand-mark";
+import { LanguageMenu } from "@/components/language-menu";
 import { Badge } from "@/components/ui/badge";
 import { BRAND } from "@/config/brand";
 import { useI18n } from "@/lib/i18n";
 import { reportProblem } from "@/lib/api";
-import { cn } from "@/lib/utils";
 
-const languages = [
-  { code: "he", label: "עברית", enabled: true },
-  { code: "en", label: "English", enabled: true },
-  { code: "ar", label: "العربية", enabled: false },
-  { code: "ru", label: "Русский", enabled: false },
-  { code: "fr", label: "Français", enabled: false },
-] as const;
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/** The logo leads home and to the top; when already home it only scrolls, so the router does not restore the old position. */
+function goHome(event: MouseEvent, pathname: string) {
+  if (pathname === "/") event.preventDefault();
+  scrollToTop();
+}
 
 export function AppLayout({ children }: { children: ReactNode }) {
-  const { t, language, setLanguage } = useI18n();
+  const { t, language } = useI18n();
+  const { pathname } = useLocation();
+  const showCta = pathname !== "/wizard" && pathname !== "/admin";
+  const footerLink = "text-primary underline-offset-4 hover:underline";
   return (
     <div className="min-h-dvh bg-background font-body text-foreground">
       <a
         href="#main-content"
-        className="fixed inset-inline-start-4 top-3 z-50 -translate-y-24 rounded-md bg-card px-4 py-2 text-primary shadow-lg focus:translate-y-0"
+        className="fixed start-4 top-3 z-50 -translate-y-24 rounded-md bg-card px-4 py-2 text-primary shadow-lg focus:translate-y-0"
       >
         {t("skipContent")}
       </a>
@@ -32,66 +37,51 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <p>{t("trustNotice")}</p>
         </div>
       </div>
-      <header className="bg-primary text-primary-foreground shadow-md">
-        <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+      <header className="sticky top-0 z-40 border-b border-primary-foreground/10 bg-primary/92 text-primary-foreground shadow-md backdrop-blur-md">
+        <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 sm:px-6">
           <Link
             to="/"
+            onClick={(event) => goHome(event, pathname)}
             aria-label={t("home")}
-            className="w-fit rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-foreground"
+            className="w-fit max-w-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-foreground"
           >
             <BrandMark inverse />
           </Link>
-          <nav
-            aria-label={language === "he" ? "בחירת שפה" : "Language selection"}
-            className="flex flex-wrap items-center gap-1.5"
-          >
-            {languages.map((item) =>
-              item.enabled ? (
-                <button
-                  key={item.code}
-                  type="button"
-                  onClick={() => setLanguage(item.code)}
-                  aria-pressed={language === item.code}
-                  className={cn(
-                    "min-h-10 rounded-full px-3.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground",
-                    language === item.code
-                      ? "bg-primary-foreground font-semibold text-primary"
-                      : "text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground",
-                  )}
-                >
-                  {item.label}
-                </button>
-              ) : (
-                <span
-                  key={item.code}
-                  className="flex min-h-10 items-center gap-1.5 rounded-full px-2.5 text-sm text-primary-foreground/40"
-                  aria-disabled="true"
-                >
-                  {item.label}
-                  <Badge
-                    variant="outline"
-                    className="border-primary-foreground/20 px-1.5 text-[10px] font-normal text-primary-foreground/50"
-                  >
-                    {t("comingSoon")}
-                  </Badge>
-                </span>
-              ),
+          <div className="flex shrink-0 items-center gap-2">
+            <LanguageMenu />
+            {showCta && (
+              <Link
+                to="/wizard"
+                className="flex min-h-10 shrink-0 items-center rounded-full bg-primary-foreground px-4 text-sm font-semibold text-primary shadow-sm transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground sm:px-5"
+              >
+                <span className="sm:hidden">{t("startShort")}</span>
+                <span className="hidden sm:inline">{t("startReport")}</span>
+              </Link>
             )}
-          </nav>
+          </div>
         </div>
       </header>
-      <main id="main-content">{children}</main>
+      <main id="main-content" className="scroll-mt-20">
+        {children}
+      </main>
       <footer className="border-t border-border bg-card">
         <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 md:grid-cols-[1fr_auto] md:items-center">
           <div>
-            <BrandMark compact />
+            <Link
+              to="/"
+              onClick={(event) => goHome(event, pathname)}
+              aria-label={t("home")}
+              className="inline-block rounded-lg"
+            >
+              <BrandMark compact />
+            </Link>
             <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
-              <Mail className="size-4" aria-hidden="true" />
-              <span>
+              <Mail className="size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0">
                 {t("contact")}:{" "}
                 <a
                   dir="ltr"
-                  className="text-primary underline-offset-4 hover:underline"
+                  className={`${footerLink} break-all`}
                   href={`mailto:${BRAND.CONTACT_EMAIL}`}
                 >
                   {BRAND.CONTACT_EMAIL}
@@ -105,17 +95,17 @@ export function AppLayout({ children }: { children: ReactNode }) {
               className="flex flex-wrap gap-x-5 gap-y-2 text-sm"
               aria-label={language === "he" ? "קישורים משפטיים" : "Legal links"}
             >
-              <Link className="text-primary underline-offset-4 hover:underline" to="/privacy">
+              <Link className={footerLink} to="/privacy">
                 {t("privacy")}
               </Link>
-              <Link className="text-primary underline-offset-4 hover:underline" to="/terms">
+              <Link className={footerLink} to="/terms">
                 {t("terms")}
               </Link>
-              <Link className="text-primary underline-offset-4 hover:underline" to="/disclaimer">
+              <Link className={footerLink} to="/disclaimer">
                 {t("disclaimer")}
               </Link>
               <a
-                className="text-primary underline-offset-4 hover:underline"
+                className={footerLink}
                 href={`mailto:${BRAND.CONTACT_EMAIL}?subject=${encodeURIComponent(t("reportProblem"))}`}
                 onClick={() => {
                   void reportProblem("user_report", "footer").catch(() => undefined);
@@ -123,7 +113,34 @@ export function AppLayout({ children }: { children: ReactNode }) {
               >
                 {t("reportProblem")}
               </a>
+              <Link className={footerLink} to="/admin">
+                {t("admin")}
+              </Link>
             </nav>
+          </div>
+        </div>
+        <div className="border-t border-border">
+          <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-4 text-xs text-muted-foreground sm:px-6">
+            <p className="min-w-0">
+              © {new Date().getFullYear()} {BRAND.nameHe} · {t("builtBy")}{" "}
+              <a
+                href="https://elevex.digital"
+                target="_blank"
+                rel="noopener noreferrer"
+                dir="ltr"
+                className="font-semibold tracking-wide text-primary underline-offset-4 hover:underline"
+              >
+                ELEVEX
+              </a>
+            </p>
+            <button
+              type="button"
+              onClick={scrollToTop}
+              className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-border px-3.5 font-medium text-primary transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <ArrowUp className="size-4" aria-hidden="true" />
+              {t("backToTop")}
+            </button>
           </div>
         </div>
       </footer>

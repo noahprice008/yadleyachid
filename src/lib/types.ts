@@ -89,6 +89,8 @@ export interface CellFlag {
   month: string;
   reason: string;
   confidence: number;
+  /** "estimate" marks an amount filled in from the statements rather than read from a receipt. */
+  kind?: "estimate";
 }
 
 export interface CompileResponse {

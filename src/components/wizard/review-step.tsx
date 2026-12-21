@@ -1,4 +1,4 @@
-import { AlertTriangle, Plus } from "lucide-react";
+import { AlertTriangle, CalendarX2, FileQuestion, Plus } from "lucide-react";
 import { ReportDocument } from "@/components/report-document";
 import { BinaryChoice, FormField } from "@/components/wizard/form-bits";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,8 @@ import { useI18n } from "@/lib/i18n";
 import { DISCREPANCY_THRESHOLD } from "@/config/app";
 import { useReport } from "@/lib/report-context";
 import {
+  ALL_LINES,
+  countEmptyCells,
   getDiscrepancies,
   getHebrewMonth,
   getAllMonths,
@@ -22,6 +24,9 @@ export function ReviewStep() {
     details,
     cells,
     customLines,
+    files,
+    flags,
+    outOfPeriod,
     updateDetails,
     hasCompiled,
     reviewConfirmed,
@@ -33,6 +38,26 @@ export function ReviewStep() {
   const personalValid = Object.keys(personalErrors).length === 0;
   const discrepancies = getDiscrepancies(cells, customLines, getAllMonths(details));
   const periods = getReportPeriods(details);
+  const uncategorized = files.filter(
+    (document) =>
+      document.status === "problem" ||
+      document.docType === "other" ||
+      document.docType === "unreadable",
+  );
+  const hasEstimates = flags.some((flag) => flag.kind === "estimate");
+  const emptyCount = countEmptyCells(
+    cells,
+    [
+      ...ALL_LINES.map((line) => line.key).filter(
+        (key) =>
+          (details.hasSpouse || key !== "income_salary_spouse") &&
+          (details.childUnder3BothWorking || key !== "exp_childcare_under_3"),
+      ),
+      ...customLines.map((line) => line.id),
+    ],
+    getAllMonths(details),
+  );
+  const fileName = (id: string) => files.find((document) => document.id === id)?.file.name ?? "";
   const show = (key: keyof typeof personalErrors) =>
     details[key] === "" ? undefined : personalErrors[key];
   if (!hasCompiled)
@@ -74,6 +99,84 @@ export function ReviewStep() {
               ))}
             </ul>
           </div>
+        </div>
+      )}
+      {(outOfPeriod.length > 0 || uncategorized.length > 0) && (
+        <div className="mx-auto mb-5 grid max-w-6xl gap-5 md:grid-cols-2">
+          {outOfPeriod.length > 0 && (
+            <section
+              aria-labelledby="out-of-period-title"
+              className="rounded-2xl border border-warning-foreground/30 bg-card p-5 shadow-sm"
+            >
+              <h2
+                id="out-of-period-title"
+                className="flex items-center gap-2 font-heading text-lg font-bold text-primary"
+              >
+                <CalendarX2
+                  className="size-5 shrink-0 text-warning-foreground"
+                  aria-hidden="true"
+                />
+                {t("outOfPeriodTitle")}
+              </h2>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("outOfPeriodText")}</p>
+              <ul className="mt-3 divide-y divide-border text-sm">
+                {outOfPeriod.map((item, index) => (
+                  <li
+                    key={`${item.fileId}-${index}`}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">
+                        {item.description || fileName(item.fileId)}
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {fileName(item.fileId)}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-end tabular-nums" dir="ltr">
+                      <span className="block font-medium">
+                        {item.amount.toLocaleString("he-IL")} ₪
+                      </span>
+                      <span className="block text-xs text-warning-foreground">{item.date}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {uncategorized.length > 0 && (
+            <section
+              aria-labelledby="misc-title"
+              className="rounded-2xl border border-warning-foreground/30 bg-card p-5 shadow-sm"
+            >
+              <h2
+                id="misc-title"
+                className="flex items-center gap-2 font-heading text-lg font-bold text-primary"
+              >
+                <FileQuestion
+                  className="size-5 shrink-0 text-warning-foreground"
+                  aria-hidden="true"
+                />
+                {t("miscTitle")}
+              </h2>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("miscText")}</p>
+              <ul className="mt-3 divide-y divide-border text-sm">
+                {uncategorized.map((document) => (
+                  <li
+                    key={document.id}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2"
+                  >
+                    <span className="min-w-0 truncate font-medium">{document.file.name}</span>
+                    <span className="shrink-0 rounded-full bg-warning px-2.5 py-0.5 text-xs text-warning-foreground">
+                      {document.status === "problem" || document.docType === "unreadable"
+                        ? t("miscUnreadable")
+                        : t("miscUncategorized")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       )}
       <section className="mx-auto mb-5 max-w-6xl rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
@@ -155,6 +258,17 @@ export function ReviewStep() {
               <i className="size-4 rounded bg-info" aria-hidden="true" />
               {t("legendManual")}
             </span>
+            <span className="flex items-center gap-2">
+              <i className="legend-swatch report-cell-estimate" aria-hidden="true" />
+              {t("legendEstimate")}
+            </span>
+            <span className="flex items-center gap-2">
+              <i
+                className="legend-swatch report-cell-empty border border-border"
+                aria-hidden="true"
+              />
+              {t("legendEmpty")}
+            </span>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -177,6 +291,17 @@ export function ReviewStep() {
             </Button>
           </div>
         </div>
+        {(emptyCount > 0 || hasEstimates) && (
+          <div className="mt-4 space-y-1 border-t border-border pt-3 text-sm leading-6 text-muted-foreground">
+            {emptyCount > 0 && (
+              <p data-testid="empty-count">
+                <strong className="tabular-nums text-foreground">{emptyCount}</strong>{" "}
+                {t("emptyCount")}
+              </p>
+            )}
+            {hasEstimates && <p>{t("estimateNote")}</p>}
+          </div>
+        )}
       </div>
       <div
         className="mt-5 overflow-x-auto rounded-2xl bg-desk p-3 shadow-inner sm:p-7"

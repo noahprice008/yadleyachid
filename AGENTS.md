@@ -33,3 +33,6 @@ use the editor.
 
 - Keep the app entirely browser-side: React memory is the only user-data store, and the sole external API client is the typed n8n webhook client with mock mode on by default; this protects sensitive financial documents and meets the no-persistence requirement.
 - Define report line keys and report calculations in `src/lib/report.ts` and reuse them across editing, mocks and exports so every output shows the same values.
+- Run receipt date checks, line re-categorization, the miscellaneous line and statement estimates in the browser (`src/lib/report.ts`, applied in `report-context.tsx` around the compile call); the n8n workflow only reads and sums, so these rules stay testable and cannot be double counted.
+- The admin dashboard reads everything through the `AdminDataSource` interface in `src/lib/admin-data.ts` (sample data until the workflow reports usage) and shows aggregate counts only; its login in `src/config/admin.ts` is a browser-side screen gate, not security, so never put user report data behind it.
+

@@ -1,5 +1,16 @@
 import { useRef, useState } from "react";
-import { FileImage, FileText, Landmark, ReceiptText, Trash2, UploadCloud } from "lucide-react";
+import {
+  Camera,
+  FileImage,
+  FileText,
+  ImagePlus,
+  Landmark,
+  LoaderCircle,
+  ReceiptText,
+  Smartphone,
+  Trash2,
+  UploadCloud,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -9,7 +20,9 @@ import {
   MAX_FILES,
   MAX_TOTAL_MB,
 } from "@/config/app";
+import { useTouchDevice } from "@/hooks/use-touch-device";
 import { useI18n } from "@/lib/i18n";
+import { prepareCapturedImage } from "@/lib/image";
 import { getTotalMonths } from "@/lib/report";
 import { useReport } from "@/lib/report-context";
 
@@ -23,7 +36,11 @@ export function UploadStep() {
   const { t, language } = useI18n();
   const { details, files, addFiles, removeFile, setCurrentStep } = useReport();
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const screenshotRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
+  const [preparing, setPreparing] = useState(false);
+  const touchDevice = useTouchDevice();
 
   const acceptFiles = (incoming: File[]) => {
     const he = language === "he";
@@ -70,6 +87,16 @@ export function UploadStep() {
     if (accepted.length) addFiles(accepted);
   };
 
+  const acceptCaptured = async (incoming: File[], label: string) => {
+    if (!incoming.length) return;
+    setPreparing(true);
+    try {
+      acceptFiles(await Promise.all(incoming.map((file) => prepareCapturedImage(file, label))));
+    } finally {
+      setPreparing(false);
+    }
+  };
+
   const groups = [
     { icon: Landmark, title: t("incomeDocs"), text: t("incomeDocsList") },
     { icon: FileText, title: t("housingDocs"), text: t("housingDocsList") },
@@ -79,7 +106,7 @@ export function UploadStep() {
 
   return (
     <div className="grid gap-7 lg:grid-cols-[0.85fr_1.15fr]">
-      <aside className="h-fit rounded-2xl border border-border bg-card p-6 shadow-sm lg:sticky lg:top-6">
+      <aside className="h-fit rounded-2xl border border-border bg-card p-6 shadow-sm lg:sticky lg:top-24">
         <h2 className="font-heading text-3xl font-bold text-primary">{t("whatUpload")}</h2>
         <p className="mt-3 text-sm leading-7 text-muted-foreground">{t("whatUploadText")}</p>
         <div className="mt-5 rounded-xl border border-primary/20 bg-secondary p-4">
@@ -134,7 +161,79 @@ export function UploadStep() {
             <Button type="button" size="lg" onClick={() => inputRef.current?.click()}>
               {t("chooseFiles")}
             </Button>
+            {touchDevice && (
+              <>
+                <Button
+                  type="button"
+                  size="lg"
+                  variant="outline"
+                  className="bg-card"
+                  disabled={preparing}
+                  onClick={() => cameraRef.current?.click()}
+                >
+                  <Camera className="size-5" aria-hidden="true" />
+                  {t("takePhoto")}
+                </Button>
+                <Button
+                  type="button"
+                  size="lg"
+                  variant="outline"
+                  className="bg-card"
+                  disabled={preparing}
+                  onClick={() => screenshotRef.current?.click()}
+                >
+                  <ImagePlus className="size-5" aria-hidden="true" />
+                  {t("addScreenshot")}
+                </Button>
+              </>
+            )}
           </div>
+          {touchDevice && (
+            <>
+              <input
+                ref={cameraRef}
+                className="sr-only"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                tabIndex={-1}
+                aria-hidden="true"
+                data-testid="camera-input"
+                onChange={(event) => {
+                  void acceptCaptured(Array.from(event.target.files ?? []), "photo");
+                  event.target.value = "";
+                }}
+              />
+              <input
+                ref={screenshotRef}
+                className="sr-only"
+                type="file"
+                accept="image/*"
+                multiple
+                tabIndex={-1}
+                aria-hidden="true"
+                data-testid="screenshot-input"
+                onChange={(event) => {
+                  void acceptCaptured(Array.from(event.target.files ?? []), "screenshot");
+                  event.target.value = "";
+                }}
+              />
+            </>
+          )}
+          {preparing ? (
+            <p
+              role="status"
+              className="mt-4 flex items-center justify-center gap-2 text-sm text-primary"
+            >
+              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+              {t("preparingImage")}
+            </p>
+          ) : (
+            <p className="mt-4 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+              <Smartphone className="size-4 shrink-0" aria-hidden="true" />
+              {touchDevice ? t("captureHint") : t("captureMobileOnly")}
+            </p>
+          )}
           <p className="mt-4 text-xs leading-5 text-muted-foreground">{t("fileRules")}</p>
         </div>
         {error && (

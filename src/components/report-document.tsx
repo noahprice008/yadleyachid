@@ -132,11 +132,17 @@ export const ReportDocument = forwardRef<HTMLDivElement, { editable?: boolean; m
                               key={month}
                               className={cn(
                                 "relative border-e border-border p-0 text-center",
-                                editable && manual
-                                  ? "report-cell-manual"
-                                  : editable && flag
-                                    ? "report-cell-low"
-                                    : "",
+                                !editable
+                                  ? ""
+                                  : manual
+                                    ? "report-cell-manual"
+                                    : flag?.kind === "estimate"
+                                      ? "report-cell-estimate"
+                                      : flag
+                                        ? "report-cell-low"
+                                        : value === 0 && !disabled
+                                          ? "report-cell-empty"
+                                          : "",
                               )}
                             >
                               {editable && flag && (
@@ -155,6 +161,12 @@ export const ReportDocument = forwardRef<HTMLDivElement, { editable?: boolean; m
                                   dir="ltr"
                                   disabled={disabled}
                                   aria-label={`${row.label} ${month}`}
+                                  title={
+                                    value === 0 && !disabled && !flag
+                                      ? "שדה ללא סכום. בדקו אם חסר נתון."
+                                      : undefined
+                                  }
+                                  data-empty={value === 0 && !disabled ? "" : undefined}
                                   className="report-input disabled:cursor-not-allowed disabled:opacity-50"
                                   value={value}
                                   onChange={(event) =>
