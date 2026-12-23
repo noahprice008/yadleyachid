@@ -110,7 +110,7 @@ function RootComponent() {
           <AppLayout>
             <Outlet />
           </AppLayout>
-          <Toaster />
+          <Toaster position="bottom-center" richColors />
         </ReportProvider>
       </I18nProvider>
     </QueryClientProvider>

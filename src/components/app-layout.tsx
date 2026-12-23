@@ -1,6 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { ArrowUp, LockKeyhole, Mail } from "lucide-react";
-import type { MouseEvent, ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
+import { toast } from "sonner";
 import { BrandMark } from "@/components/brand-mark";
 import { LanguageMenu } from "@/components/language-menu";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +25,26 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const inWizard = pathname === "/wizard";
   const showCta = !inWizard && pathname !== "/admin";
   const footerLink = "text-primary underline-offset-4 hover:underline";
+  const [reporting, setReporting] = useState(false);
+  /** Tells the visitor whether the report went out, and where to write if they want to add details. */
+  const sendProblemReport = () => {
+    setReporting(true);
+    const toastId = toast.loading(t("reportSending"));
+    reportProblem("user_report", "footer")
+      .then(() =>
+        toast.success(t("reportSent"), {
+          id: toastId,
+          description: `${t("reportSentHint")} ${BRAND.CONTACT_EMAIL}`,
+        }),
+      )
+      .catch(() =>
+        toast.error(t("reportFailed"), {
+          id: toastId,
+          description: `${t("reportFailedHint")} ${BRAND.CONTACT_EMAIL}`,
+        }),
+      )
+      .finally(() => setReporting(false));
+  };
   return (
     <div className="min-h-dvh bg-background font-body text-foreground">
       <a
@@ -107,15 +128,14 @@ export function AppLayout({ children }: { children: ReactNode }) {
               <Link className={footerLink} to="/disclaimer">
                 {t("disclaimer")}
               </Link>
-              <a
-                className={footerLink}
-                href={`mailto:${BRAND.CONTACT_EMAIL}?subject=${encodeURIComponent(t("reportProblem"))}`}
-                onClick={() => {
-                  void reportProblem("user_report", "footer").catch(() => undefined);
-                }}
+              <button
+                type="button"
+                className={`${footerLink} disabled:opacity-60`}
+                disabled={reporting}
+                onClick={sendProblemReport}
               >
                 {t("reportProblem")}
-              </a>
+              </button>
               <Link className={footerLink} to="/admin">
                 {t("admin")}
               </Link>

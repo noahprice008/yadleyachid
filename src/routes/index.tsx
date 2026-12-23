@@ -39,7 +39,7 @@ function Index() {
     <>
       <section className="relative overflow-hidden border-b border-border bg-card">
         <div
-          className="pointer-events-none absolute inset-inline-end-0 top-0 h-full w-1/3 bg-secondary/50"
+          className="pointer-events-none absolute end-0 top-0 hidden h-full w-1/3 bg-secondary/50 lg:block"
           aria-hidden="true"
         />
         <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 py-16 sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:py-24">
@@ -120,7 +120,7 @@ function Index() {
               className="relative rounded-2xl border border-border bg-card p-7 shadow-sm"
             >
               <span
-                className="absolute inset-inline-end-5 top-4 font-heading text-5xl font-bold text-secondary"
+                className="absolute end-5 top-4 font-heading text-5xl font-bold text-secondary"
                 aria-hidden="true"
               >
                 0{index + 1}

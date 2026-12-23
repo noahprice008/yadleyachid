@@ -67,12 +67,13 @@ export async function compileReport(
 }
 
 export async function reportProblem(errorCode: string, step: string): Promise<void> {
-  await fetch(`${requireBaseUrl()}/report-problem`, {
+  const response = await fetch(`${requireBaseUrl()}/report-problem`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ errorCode, step, browser: navigator.userAgent }),
     signal: AbortSignal.timeout(10_000),
   });
+  if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
 }
 
 /**
