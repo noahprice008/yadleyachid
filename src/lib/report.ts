@@ -61,7 +61,7 @@ export const INCOME_LINES: ReportLine[] = [
     group: "benefits",
   },
   { key: "income_child_allowance", label: "קצבת ילדים", section: "income", group: "benefits" },
-  { key: "income_evacuee_grant", label: "מענק למפונים", section: "income", group: "benefits" },
+  { key: "income_evacuee_grant", label: "הכנסות אחרות", section: "income", group: "otherIncome" },
   {
     key: "income_one_time_grants",
     label: "מענקים (מילואים ומפונים) חד פעמי",
@@ -245,7 +245,9 @@ export function getSectionTotal(
     ...lines.filter((line) => line.section === section).map((line) => line.key),
     ...customLines.filter((line) => line.section === section).map((line) => line.id),
   ];
-  return normalizeAmount(keys.reduce((sum, key) => sum + getRowTotal(cells, key, months), 0));
+  return normalizeAmount(
+    [...new Set(keys)].reduce((sum, key) => sum + getRowTotal(cells, key, months), 0),
+  );
 }
 
 export function getMonthlyBalance(
@@ -258,7 +260,7 @@ export function getMonthlyBalance(
       ...lines.map((line) => line.key),
       ...customLines.filter((line) => line.section === section).map((line) => line.id),
     ];
-    return keys.reduce((sum, key) => sum + normalizeAmount(cells[key]?.[month]), 0);
+    return [...new Set(keys)].reduce((sum, key) => sum + normalizeAmount(cells[key]?.[month]), 0);
   };
   return normalizeAmount(totalFor(INCOME_LINES, "income") - totalFor(EXPENSE_LINES, "expense"));
 }
@@ -352,13 +354,13 @@ export function getGroupedRows(
         label:
           line.key === "exp_food" && householdSize
             ? `${line.label}, למספר נפשות ${householdSize}`
-            : line.label,
-        custom: false,
+            : customLines.find((item) => item.id === line.key)?.label || line.label,
+        custom: customLines.some((item) => item.id === line.key),
       })),
   }));
   const last = groups[groups.length - 1];
   customLines
-    .filter((line) => line.section === section)
+    .filter((line) => line.section === section && !lines.some((row) => row.key === line.id))
     .forEach((line) => last?.rows.push({ key: line.id, label: line.label, custom: true }));
   return groups;
 }
@@ -373,7 +375,9 @@ export function getMonthSectionTotal(
     ...(section === "income" ? INCOME_LINES : EXPENSE_LINES).map((line) => line.key),
     ...customLines.filter((line) => line.section === section).map((line) => line.id),
   ];
-  return normalizeAmount(keys.reduce((sum, key) => sum + normalizeAmount(cells[key]?.[month]), 0));
+  return normalizeAmount(
+    [...new Set(keys)].reduce((sum, key) => sum + normalizeAmount(cells[key]?.[month]), 0),
+  );
 }
 
 export interface Discrepancy {

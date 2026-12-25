@@ -33,6 +33,8 @@ export function ReviewStep() {
     reviewConfirmed,
     setReviewConfirmed,
     addCustomLine,
+    updateCustomLabel,
+    updateCell,
     setCurrentStep,
   } = useReport();
   const personalErrors = validatePersonalDetails(details);
@@ -237,6 +239,63 @@ export function ReviewStep() {
             onChange={(value) => updateDetails("childUnder3BothWorking", value)}
           />
         </div>
+      </section>
+      <section
+        className="wizard-card mx-auto mb-5 max-w-6xl p-5 sm:p-8"
+        aria-labelledby="other-income-title"
+      >
+        <h2 id="other-income-title" className="font-heading text-2xl font-bold text-primary">
+          {t("miscIncome")}
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t("miscIncomeHint")}</p>
+        <div className="mt-5 space-y-4">
+          {customLines
+            .filter((line) => line.section === "income")
+            .map((line, index) => (
+              <div
+                key={line.id}
+                className="grid gap-4 rounded-xl border border-border p-4 sm:grid-cols-2 lg:grid-cols-3"
+              >
+                <FormField
+                  label={`${t("incomeSource")} ${index + 1}`}
+                  htmlFor={`source-${line.id}`}
+                  error={undefined}
+                >
+                  <Input
+                    id={`source-${line.id}`}
+                    value={line.label}
+                    onChange={(event) => updateCustomLabel(line.id, event.target.value)}
+                  />
+                </FormField>
+                {getAllMonths(details).map((month) => (
+                  <FormField
+                    key={month}
+                    label={`${t("amount")} · ${getHebrewMonth(month)} ${month.split("-")[0]}`}
+                    htmlFor={`amount-${line.id}-${month}`}
+                    error={undefined}
+                  >
+                    <Input
+                      id={`amount-${line.id}-${month}`}
+                      type="number"
+                      inputMode="decimal"
+                      dir="ltr"
+                      value={cells[line.id]?.[month] ?? 0}
+                      onChange={(event) => updateCell(line.id, month, event.target.value)}
+                    />
+                  </FormField>
+                ))}
+              </div>
+            ))}
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-4"
+          onClick={() => addCustomLine("income")}
+        >
+          <Plus className="size-4" />
+          {t("addMiscIncome")}
+        </Button>
       </section>
       <div className="wizard-card mx-auto max-w-6xl p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">

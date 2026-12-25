@@ -4,6 +4,7 @@ import {
   FileImage,
   FileText,
   ImagePlus,
+  Info,
   Landmark,
   LoaderCircle,
   ReceiptText,
@@ -12,6 +13,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import {
   ACCEPTED_FILE_EXTENSIONS,
@@ -134,6 +136,11 @@ export function UploadStep() {
       </aside>
 
       <section>
+        <Alert className="mb-5 rounded-2xl border-primary/20 bg-secondary text-primary">
+          <Info className="size-5" aria-hidden="true" />
+          <AlertTitle>{t("uploadPatienceTitle")}</AlertTitle>
+          <AlertDescription className="text-primary/80">{t("uploadPatienceText")}</AlertDescription>
+        </Alert>
         <div
           className={`rounded-3xl border-2 border-dashed p-7 text-center transition-colors sm:p-12 ${dragging ? "border-primary bg-secondary" : "border-primary/30 bg-card hover:border-primary/50"}`}
           style={{ boxShadow: "var(--shadow-card)" }}
@@ -290,7 +297,8 @@ export function UploadStep() {
                   {document.file.name}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {formatSize(document.file.size)} · {document.file.type || "PDF"}
+                  {formatSize(document.file.size)} · {document.file.type || "PDF"} ·{" "}
+                  {t(document.status)}
                 </p>
               </div>
               <Button

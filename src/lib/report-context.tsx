@@ -10,6 +10,7 @@ import {
 } from "react";
 import { compileReport, extractDocument } from "@/lib/api";
 import {
+  ALL_LINES,
   categorizeRecords,
   fillFromStatements,
   filterReceiptsByDate,
@@ -19,7 +20,7 @@ import {
   sumLineByMonth,
   type OutOfPeriodItem,
 } from "@/lib/report";
-import { MAX_CONCURRENT_EXTRACTIONS, MAX_EXTRACTION_RETRIES, MAX_FILES } from "@/config/app";
+import { MAX_CONCURRENT_EXTRACTIONS, MAX_FILES } from "@/config/app";
 import type {
   CellFlag,
   CompileResponse,
@@ -72,6 +73,7 @@ interface ReportContextValue {
   addFiles: (files: File[]) => void;
   removeFile: (id: string) => void;
   processDocuments: (documents?: UploadedDocument[]) => Promise<void>;
+  retryDocument: (id: string) => Promise<void>;
   replaceAndProcess: (id: string, file: File) => Promise<void>;
   chooseManualEntry: () => void;
   updateCell: (lineKey: string, month: string, value: string | number) => void;
@@ -106,7 +108,9 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     creditCard: [],
   });
   const [outOfPeriod, setOutOfPeriod] = useState<OutOfPeriodItem[]>([]);
-  const [customLines, setCustomLines] = useState<CustomLine[]>([]);
+  const [customLines, setCustomLines] = useState<CustomLine[]>([
+    { id: "income_evacuee_grant", section: "income", label: "" },
+  ]);
   const [manualCells, setManualCells] = useState<string[]>([]);
   const [currentStep, setCurrentStep] = useState(1);
   const [processing, setProcessing] = useState(false);
@@ -117,6 +121,9 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   const [signature, setSignatureState] = useState<string | null>(null);
   const [signedAt, setSignedAt] = useState("");
   const processingRef = useRef(false);
+  const extracted = useRef(new Map<string, ExtractionRecord>());
+  const compiledKey = useRef("");
+  const editedCells = useRef<Record<string, Record<string, number>>>({});
 
   const hasData = Boolean(details.fullName || details.idNumber || files.length || hasCompiled);
   useEffect(() => {
@@ -137,7 +144,22 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   );
 
   const addFiles = useCallback((incoming: File[]) => {
-    setFiles((current) => [...current, ...incoming.map(makeDocument)].slice(0, MAX_FILES));
+    if (processingRef.current) return;
+    setFiles((current) => {
+      const unique = [...current];
+      for (const file of incoming) {
+        if (
+          !unique.some(
+            (doc) =>
+              doc.file.name === file.name &&
+              doc.file.size === file.size &&
+              doc.file.lastModified === file.lastModified,
+          )
+        )
+          unique.push(makeDocument(file));
+      }
+      return unique.slice(0, MAX_FILES);
+    });
   }, []);
 
   const setSignature = useCallback((dataUrl: string | null) => {
@@ -146,21 +168,31 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const removeFile = useCallback((id: string) => {
+    if (processingRef.current) return;
+    extracted.current.delete(id);
     setFiles((current) => current.filter((document) => document.id !== id));
   }, []);
 
   const processDocuments = useCallback(
     async (documents?: UploadedDocument[]) => {
       const snapshot = documents ?? files;
-      if (!snapshot.length || processingRef.current) return;
+      if (processingRef.current) return;
+      const key = JSON.stringify([
+        snapshot.map((doc) => [doc.id, doc.file.name, doc.file.size, doc.file.lastModified]),
+        details.startMonth,
+        details.periodMonths,
+        details.splitYear,
+        details.householdSize,
+      ]);
+      const pending = snapshot.filter(
+        (doc) => doc.status === "waiting" && !extracted.current.has(doc.id),
+      );
+      if (!pending.length && key === compiledKey.current) return;
       processingRef.current = true;
       setProcessing(true);
       setProcessingError("");
-      setHasCompiled(false);
-      setFiles(
-        snapshot.map((document) => ({ ...document, status: "waiting", issues: [], attempts: 0 })),
-      );
-      const records: ExtractionRecord[] = [];
+      setReviewConfirmed(false);
+      setDownloadConfirmed(false);
       let nextIndex = 0;
 
       const updateDocument = (id: string, update: Partial<UploadedDocument>) => {
@@ -170,45 +202,46 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       };
 
       const worker = async () => {
-        while (nextIndex < snapshot.length) {
-          const index = nextIndex;
-          nextIndex += 1;
-          const document = snapshot[index];
+        while (nextIndex < pending.length) {
+          const document = pending[nextIndex++];
           if (!document) continue;
-          updateDocument(document.id, { status: "reading" });
-          let lastError = "";
-          for (let attempt = 0; attempt <= MAX_EXTRACTION_RETRIES; attempt += 1) {
-            try {
-              updateDocument(document.id, { attempts: attempt + 1 });
-              const result = await extractDocument(document.file, details, index);
-              if (!result.ok) throw new Error("Extraction failed");
-              records.push({ ...result, fileId: document.id });
-              updateDocument(document.id, {
-                status: "done",
-                docType: result.docType,
-                periodCovered: result.periodCovered,
-                issues: result.issues,
-              });
-              lastError = "";
-              break;
-            } catch {
-              lastError =
-                "לא הצלחנו לקרוא את המסמך. אפשר להעלות אותו מחדש או להזין את הנתונים ידנית.";
-              // wait before retrying so a rate limit at the reading service can clear
-              if (attempt < MAX_EXTRACTION_RETRIES) {
-                await new Promise((resolve) => setTimeout(resolve, 15000));
-              }
-            }
+          updateDocument(document.id, {
+            status: "reading",
+            attempts: document.attempts + 1,
+            issues: [],
+          });
+          try {
+            const result = await extractDocument(
+              document.file,
+              details,
+              snapshot.indexOf(document),
+            );
+            if (!result.ok) throw new Error("Extraction failed");
+            extracted.current.set(document.id, { ...result, fileId: document.id });
+            updateDocument(document.id, {
+              status: "done",
+              docType: result.docType,
+              periodCovered: result.periodCovered,
+              issues: result.issues,
+            });
+          } catch {
+            updateDocument(document.id, {
+              status: "problem",
+              issues: ["לא הצלחנו לקרוא את המסמך. נסו שוב או הזינו את הנתונים ידנית."],
+            });
           }
-          if (lastError) updateDocument(document.id, { status: "problem", issues: [lastError] });
         }
       };
 
       await Promise.all(
-        Array.from({ length: Math.min(MAX_CONCURRENT_EXTRACTIONS, snapshot.length) }, () =>
+        Array.from({ length: Math.min(MAX_CONCURRENT_EXTRACTIONS, pending.length) }, () =>
           worker(),
         ),
       );
+      const records = snapshot.flatMap((doc) => {
+        const record = extracted.current.get(doc.id);
+        return record ? [record] : [];
+      });
       try {
         const months = getAllMonths(details);
         const dated = filterReceiptsByDate(records, months);
@@ -230,7 +263,15 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         compiled.cells = filled.cells;
         compiled.flags = [...compiled.flags, ...filled.estimates];
         setOutOfPeriod(dated.outOfPeriod);
-        setCells(compiled.cells);
+        setCells((current) => {
+          const merged = { ...compiled.cells };
+          for (const line of customLines)
+            if (!ALL_LINES.some((row) => row.key === line.id))
+              merged[line.id] = current[line.id] ?? {};
+          for (const [line, amounts] of Object.entries(editedCells.current))
+            merged[line] = { ...merged[line], ...amounts };
+          return merged;
+        });
         setDetails((current) => {
           const found = records.reduce<ExtractedProfile>(
             (profile, record) => ({ ...record.profile, ...profile }),
@@ -255,6 +296,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         });
         setFlags(compiled.flags);
         setMissingMonths(compiled.missingMonths);
+        compiledKey.current = key;
         setHasCompiled(true);
       } catch {
         setProcessingError(
@@ -265,13 +307,37 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         processingRef.current = false;
       }
     },
-    [details, files],
+    [details, files, customLines],
   );
 
   const replaceAndProcess = useCallback(
     async (id: string, file: File) => {
+      if (processingRef.current) return;
+      if (
+        files.some(
+          (doc) =>
+            doc.id !== id &&
+            doc.file.name === file.name &&
+            doc.file.size === file.size &&
+            doc.file.lastModified === file.lastModified,
+        )
+      )
+        return;
+      extracted.current.delete(id);
       const updated = files.map((document) =>
         document.id === id ? { ...makeDocument(file), id } : document,
+      );
+      setFiles(updated);
+      await processDocuments(updated);
+    },
+    [files, processDocuments],
+  );
+
+  const retryDocument = useCallback(
+    async (id: string) => {
+      if (processingRef.current) return;
+      const updated = files.map((doc) =>
+        doc.id === id && doc.status === "problem" ? { ...doc, status: "waiting" as const } : doc,
       );
       setFiles(updated);
       await processDocuments(updated);
@@ -299,6 +365,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
 
   const updateCell = useCallback((lineKey: string, month: string, value: string | number) => {
     const normalized = normalizeAmount(value);
+    editedCells.current[lineKey] = { ...editedCells.current[lineKey], [month]: normalized };
     setCells((current) => ({
       ...current,
       [lineKey]: { ...current[lineKey], [month]: normalized },
@@ -315,7 +382,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       const line: CustomLine = {
         id,
         section,
-        label: section === "income" ? "הכנסה נוספת" : "הוצאה נוספת חריגה",
+        label: section === "income" ? "" : "הוצאה נוספת חריגה",
       };
       setCustomLines((current) => [...current, line]);
       const months = getAllMonths(details);
@@ -328,19 +395,24 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   );
 
   const updateCustomLabel = useCallback((id: string, label: string) => {
+    setReviewConfirmed(false);
+    setDownloadConfirmed(false);
     setCustomLines((current) =>
       current.map((line) => (line.id === id ? { ...line, label } : line)),
     );
   }, []);
 
   const resetAll = useCallback(() => {
+    extracted.current.clear();
+    compiledKey.current = "";
+    editedCells.current = {};
     setDetails(INITIAL_DETAILS);
     setFiles([]);
     setCells({});
     setFlags([]);
     setMissingMonths({ bank: [], creditCard: [] });
     setOutOfPeriod([]);
-    setCustomLines([]);
+    setCustomLines([{ id: "income_evacuee_grant", section: "income", label: "" }]);
     setManualCells([]);
     setCurrentStep(1);
     setProcessingError("");
@@ -375,6 +447,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       removeFile,
       processDocuments,
       replaceAndProcess,
+      retryDocument,
       chooseManualEntry,
       updateCell,
       addCustomLine,
@@ -406,6 +479,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       removeFile,
       processDocuments,
       replaceAndProcess,
+      retryDocument,
       chooseManualEntry,
       updateCell,
       addCustomLine,

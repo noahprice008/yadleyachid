@@ -109,7 +109,7 @@ export const ReportDocument = forwardRef<HTMLDivElement, { editable?: boolean; m
                         >
                           {editable && customLine ? (
                             <input
-                              aria-label="שם השורה"
+                              aria-label={section === "income" ? "מקור ההכנסה" : "שם השורה"}
                               className="w-full rounded border border-input bg-paper p-1"
                               value={customLine.label}
                               onChange={(event) =>

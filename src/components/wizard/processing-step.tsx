@@ -19,6 +19,7 @@ export function ProcessingStep() {
     missingMonths,
     processDocuments,
     replaceAndProcess,
+    retryDocument,
     chooseManualEntry,
     setCurrentStep,
   } = useReport();
@@ -61,7 +62,11 @@ export function ProcessingStep() {
             )}
           </span>
           <h2 className="mt-5 font-heading text-2xl font-bold text-primary sm:text-3xl">
-            {t("processingTitle")}
+            {t(
+              !processing && hasCompiled && !processingError
+                ? "processingComplete"
+                : "processingTitle",
+            )}
           </h2>
           <p className="mt-2 text-muted-foreground">{t("processingText")}</p>
         </div>
@@ -76,7 +81,7 @@ export function ProcessingStep() {
           {files.map((document) => (
             <li
               key={document.id}
-              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-background p-3"
+              className="grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-background p-3"
             >
               <span className="grid size-10 place-items-center rounded-xl bg-secondary">
                 <FileText className="size-5 text-primary" aria-hidden="true" />
@@ -89,7 +94,7 @@ export function ProcessingStep() {
                   </p>
                 )}
               </div>
-              <span className="flex items-center gap-2 text-sm">
+              <span className="col-start-2 flex flex-wrap items-center gap-2 text-sm sm:col-start-auto">
                 {document.status === "done" ? (
                   <CheckCircle2 className="size-5 text-success-foreground" aria-hidden="true" />
                 ) : document.status === "problem" ? (
@@ -98,6 +103,18 @@ export function ProcessingStep() {
                   <LoaderCircle className="size-5 animate-spin text-primary" aria-hidden="true" />
                 ) : null}
                 {t(document.status)}
+                {document.status === "problem" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={processing}
+                    onClick={() => void retryDocument(document.id)}
+                    aria-label={`${t("tryAgain")}: ${document.file.name}`}
+                  >
+                    {t("tryAgain")}
+                  </Button>
+                )}
               </span>
             </li>
           ))}
@@ -173,7 +190,7 @@ export function ProcessingStep() {
           onClick={() => void processDocuments()}
         >
           <RotateCcw className="size-4" />
-          {t("reprocess")}
+          {t("refreshReport")}
         </Button>
         <NextButton
           disabled={processing || !hasCompiled || needsAttention}

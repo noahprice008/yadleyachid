@@ -27,3 +27,9 @@ Open: the `/extract`, `/compile` and `/reminder` n8n endpoints do not exist yet.
 
 Open: the dashboard shows sample data until the workflow reports usage. The Gemini daily limit (1,500) and the placeholder product names in `src/config/admin.ts` are assumptions. The n8n reading prompt should also learn the wider כלכלה category.
 
+
+# Current coordinated update
+
+- [x] Replace the evacuee income label with miscellaneous income and editable sources; preserve existing amounts.
+- [x] Cache each document result, skip unchanged documents, preserve edits, and support individual retries.
+- [x] Add bilingual upload notice and completion feedback; test desktop and phone flows.
