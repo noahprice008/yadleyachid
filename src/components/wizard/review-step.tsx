@@ -67,7 +67,7 @@ export function ReviewStep() {
     return (
       <div className="mx-auto max-w-xl rounded-xl border border-border bg-card p-8 text-center">
         <p>{t("processing")}</p>
-        <Button className="mt-4" onClick={() => setCurrentStep(3)}>
+        <Button className="mt-4" onClick={() => setCurrentStep(4)}>
           {t("continue")}
         </Button>
       </div>
@@ -392,8 +392,8 @@ export function ReviewStep() {
           <p className="mt-3 text-sm text-destructive">{t("personalIncomplete")}</p>
         )}
       </div>
-      <StepActions onBack={() => setCurrentStep(2)}>
-        <NextButton disabled={!reviewConfirmed} onClick={() => setCurrentStep(5)} />
+      <StepActions onBack={() => setCurrentStep(3)}>
+        <NextButton disabled={!reviewConfirmed} onClick={() => setCurrentStep(6)} />
       </StepActions>
     </div>
   );

@@ -159,7 +159,7 @@ export function ProcessingStep() {
                 <MissingCoverage
                   text={t("missingBank")}
                   months={missingMonths.bank}
-                  onUpload={() => setCurrentStep(2)}
+                  onUpload={() => setCurrentStep(3)}
                   onManual={chooseManualEntry}
                 />
               )}
@@ -167,7 +167,7 @@ export function ProcessingStep() {
                 <MissingCoverage
                   text={t("missingCredit")}
                   months={missingMonths.creditCard}
-                  onUpload={() => setCurrentStep(2)}
+                  onUpload={() => setCurrentStep(3)}
                   onManual={chooseManualEntry}
                 />
               )}
@@ -181,7 +181,7 @@ export function ProcessingStep() {
         </Alert>
       )}
 
-      <StepActions onBack={() => setCurrentStep(2)} backDisabled={processing}>
+      <StepActions onBack={() => setCurrentStep(3)} backDisabled={processing}>
         <Button
           type="button"
           variant="outline"
@@ -194,7 +194,7 @@ export function ProcessingStep() {
         </Button>
         <NextButton
           disabled={processing || !hasCompiled || needsAttention}
-          onClick={() => setCurrentStep(4)}
+          onClick={() => setCurrentStep(5)}
         />
       </StepActions>
     </div>

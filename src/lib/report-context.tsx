@@ -360,7 +360,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         ),
     ];
     setManualCells(highlighted);
-    setCurrentStep(4);
+    setCurrentStep(5);
   }, [details, files, missingMonths]);
 
   const updateCell = useCallback((lineKey: string, month: string, value: string | number) => {

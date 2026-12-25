@@ -33,3 +33,9 @@ Open: the dashboard shows sample data until the workflow reports usage. The Gemi
 - [x] Replace the evacuee income label with miscellaneous income and editable sources; preserve existing amounts.
 - [x] Cache each document result, skip unchanged documents, preserve edits, and support individual retries.
 - [x] Add bilingual upload notice and completion feedback; test desktop and phone flows.
+
+# Payment testing update
+
+- [x] Add a bilingual ₪0 test payment step after details and before uploads.
+- [x] Check navigation, retained details and phone/desktop layouts.
+- [ ] Activate real Morning payments only after owner approval and connection setup.

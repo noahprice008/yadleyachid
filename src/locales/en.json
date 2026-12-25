@@ -1,4 +1,11 @@
 {
+  "stepPayment": "Payment",
+  "paymentTitle": "Payment before uploading",
+  "paymentIntro": "This step is free during testing. Continue to upload your documents.",
+  "paymentAmount": "Amount due now",
+  "paymentTestNote": "Test mode only. No card details are required. You will not be charged, and no invoice or receipt will be issued.",
+  "paymentMorningNote": "Payments through Morning will be enabled after approval. Morning is not connected in this test version.",
+  "paymentContinue": "Continue to upload — ₪0",
   "trustNotice": "We do not store your information. Your documents are read, your report is created, and everything is erased when you close this page.",
   "freeTesting": "Free during testing",
   "comingSoon": "Coming soon",

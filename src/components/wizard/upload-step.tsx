@@ -317,8 +317,8 @@ export function UploadStep() {
         {files.length === 0 && (
           <p className="mt-5 text-center text-sm text-muted-foreground">{t("noFiles")}</p>
         )}
-        <StepActions onBack={() => setCurrentStep(1)}>
-          <NextButton disabled={!files.length} onClick={() => setCurrentStep(3)} />
+        <StepActions onBack={() => setCurrentStep(2)}>
+          <NextButton disabled={!files.length} onClick={() => setCurrentStep(4)} />
         </StepActions>
       </section>
     </div>

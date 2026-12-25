@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { Check, LockKeyhole } from "lucide-react";
 import { DetailsStep } from "@/components/wizard/details-step";
+import { PaymentStep } from "@/components/wizard/payment-step";
 import { UploadStep } from "@/components/wizard/upload-step";
 import { ProcessingStep } from "@/components/wizard/processing-step";
 import { ReviewStep } from "@/components/wizard/review-step";
@@ -25,7 +26,14 @@ export const Route = createFileRoute("/wizard")({
 function Wizard() {
   const { t } = useI18n();
   const { currentStep } = useReport();
-  const labels = [t("stepDetails"), t("stepUpload"), t("processing"), t("review"), t("download")];
+  const labels = [
+    t("stepDetails"),
+    t("stepPayment"),
+    t("stepUpload"),
+    t("processing"),
+    t("review"),
+    t("download"),
+  ];
   const topRef = useRef<HTMLDivElement>(null);
   const shownStep = useRef(currentStep);
   // Each new step opens at its top instead of wherever the last one was scrolled to.
@@ -113,10 +121,12 @@ function Wizard() {
           {currentStep === 1 ? (
             <DetailsStep />
           ) : currentStep === 2 ? (
-            <UploadStep />
+            <PaymentStep />
           ) : currentStep === 3 ? (
-            <ProcessingStep />
+            <UploadStep />
           ) : currentStep === 4 ? (
+            <ProcessingStep />
+          ) : currentStep === 5 ? (
             <ReviewStep />
           ) : (
             <DownloadStep />

@@ -216,7 +216,7 @@ export function DownloadStep() {
           </div>
         </div>
       </details>
-      <StepActions onBack={() => setCurrentStep(4)}>
+      <StepActions onBack={() => setCurrentStep(5)}>
         <Button
           type="button"
           variant="ghost"
